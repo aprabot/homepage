@@ -187,6 +187,47 @@
   function node(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function num(v) { return v == null ? '—' : whole(v); }
 
+  // Warehouses holding a SKU, from the stock file (site_code / site_name).
+  // Stock is split by warehouse; the shortfall and order are worked out for
+  // the SKU as a whole, so warehouse rows show stock only.
+  var openWh = {};
+  function warehouses(g) { return (g && g.held && g.held.sites) || []; }
+  function whName(w) { return w.name || w.code; }
+  function whSummary(list) {
+    return !list.length ? '' : list.length === 1 ? whName(list[0]) : list.length + ' warehouses';
+  }
+  function whCell(g) {
+    var list = warehouses(g), td = node('td', 'inv-wh');
+    if (!list.length) { td.append(node('span', 'inv-dim', '—')); return td; }
+    if (list.length === 1) {
+      td.append(node('span', 'inv-wh-name', whName(list[0])));
+      if (list[0].name && list[0].code) td.append(node('small', 'inv-wh-code', list[0].code));
+      return td;
+    }
+    var b = node('button', 'inv-wh-btn', list.length + ' warehouses');
+    b.type = 'button';
+    b.dataset.sku = g.sku;
+    b.setAttribute('aria-expanded', String(!!openWh[g.sku]));
+    b.title = list.map(whName).join(', ');
+    td.append(b);
+    return td;
+  }
+  function whRows(g, span) {
+    return warehouses(g).map(function (w) {
+      var tr = node('tr', 'inv-wh-row');
+      var name = node('td', 'inv-wh');
+      name.append(node('span', 'inv-wh-name', whName(w)));
+      if (w.name && w.code) name.append(node('small', 'inv-wh-code', w.code));
+      var more = [];
+      if (w.intransit) more.push(whole(w.intransit) + ' in transit');
+      if (w.openpo) more.push(whole(w.openpo) + ' on order');
+      var rest = node('td', 'inv-wh-more', more.join(' · '));
+      rest.colSpan = span;
+      tr.append(node('td', ''), name, node('td', 'n', w.present != null ? whole(w.present) : '—'), rest);
+      return tr;
+    });
+  }
+
   // Per SKU: its rows by date, the most it falls short and when to order.
   function bySku(res) {
     var out = {};
@@ -265,11 +306,11 @@
     var th = function (text, cls) { var c = node('th', cls || '', text); c.scope = 'col'; return c; };
     if (state.view === 'sku') {
       var hr = node('tr');
-      hr.append(th('SKU'), th('On hand', 'n'));
+      hr.append(th('SKU'), th('Warehouse'), th('On hand', 'n'));
       res.points.forEach(function (t) { hr.append(th(label(t), 'n')); });
       hr.append(th('To order', 'n'), th('Order by'));
       head.replaceChildren(hr);
-      body.replaceChildren.apply(body, groups.map(function (g) {
+      body.replaceChildren.apply(body, [].concat.apply([], groups.map(function (g) {
         var tr = node('tr', 'inv-plan-row');
         tr.tabIndex = 0;
         tr.dataset.sku = g.sku;
@@ -281,14 +322,14 @@
         var inner = node('span', 'inv-sku-in');
         inner.append(dot, g.sku);
         name.append(inner);
-        tr.append(name, node('td', 'n', g.held && g.held.present != null ? whole(g.held.present) : '—'));
+        tr.append(name, whCell(g), node('td', 'n', g.held && g.held.present != null ? whole(g.held.present) : '—'));
         res.points.forEach(function (t) { tr.append(cell(g.rows[iso(t)])); });
         tr.append(node('td', 'n inv-order', g.worst > 0 ? whole(g.worst) : '—'), orderCell(g));
-        return tr;
-      }));
+        return [tr].concat(openWh[g.sku] && warehouses(g).length > 1 ? whRows(g, res.points.length + 2) : []);
+      })));
     } else {
       var h2 = node('tr');
-      ['Date', 'SKU', 'Required', 'Projected', 'Shortfall', 'Cover days', 'Order by', 'Status'].forEach(function (t, i) { h2.append(th(t, i > 1 && i < 6 ? 'n' : '')); });
+      ['Date', 'SKU', 'Warehouse', 'Required', 'Projected', 'Shortfall', 'Cover days', 'Order by', 'Status'].forEach(function (t, i) { h2.append(th(t, i > 2 && i < 7 ? 'n' : '')); });
       head.replaceChildren(h2);
       var rows = res.rows.filter(function (r) { return groups.some(function (g) { return g.sku === r.sku; }); });
       body.replaceChildren.apply(body, rows.map(function (r) {
@@ -297,8 +338,11 @@
         tr.dataset.sku = r.sku;
         tr.dataset.point = r.point;
         tr.setAttribute('aria-selected', String(state.sel === r.sku && state.point === r.point));
-        [label(parse(r.point)), r.sku, num(r.required), num(r.projected), r.short == null ? '—' : whole(r.short), r.days == null ? '—' : r.days.toFixed(1)].forEach(function (v, i) {
-          tr.append(node('td', i === 1 ? 'inv-sku' : i > 1 ? 'n' : '', v));
+        var wh = warehouses({ held: r.held });
+        [label(parse(r.point)), r.sku, whSummary(wh) || '—', num(r.required), num(r.projected), r.short == null ? '—' : whole(r.short), r.days == null ? '—' : r.days.toFixed(1)].forEach(function (v, i) {
+          var td = node('td', i === 1 ? 'inv-sku' : i === 2 ? 'inv-wh' : i > 2 ? 'n' : '', v);
+          if (i === 2 && wh.length > 1) td.title = wh.map(whName).join(', ');
+          tr.append(td);
         });
         var by = node('td');
         by.append(r.short > 0 ? (r.late ? node('b', 'inv-late', 'Order now') : node('span', '', label(r.orderBy))) : node('span', 'inv-dim', r.short === 0 ? 'Not needed' : '—'));
@@ -466,9 +510,9 @@
     var res = box.res;
     if (!res) return;
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var lines = [['point', 'level', 'sku', 'service_level', 'required', 'projected', 'shortfall', 'cover_days', 'order_by', 'status'].join(',')];
+    var lines = [['point', 'level', 'sku', 'warehouses', 'service_level', 'required', 'projected', 'shortfall', 'cover_days', 'order_by', 'status'].join(',')];
     res.rows.forEach(function (r) {
-      lines.push([r.point, 'country', r.sku, pct(state.level), r.required == null ? '' : Math.round(r.required), r.projected == null ? '' : Math.round(r.projected),
+      lines.push([r.point, 'country', r.sku, warehouses({ held: r.held }).map(whName).join('; '), pct(state.level), r.required == null ? '' : Math.round(r.required), r.projected == null ? '' : Math.round(r.projected),
         r.short == null ? '' : Math.round(r.short), r.days == null ? '' : r.days.toFixed(1), r.short > 0 ? (r.late ? iso(today()) : iso(r.orderBy)) : '', STATUS[r.status]].map(q).join(','));
     });
     var a = document.createElement('a');
@@ -526,6 +570,8 @@
   el('invPlanUndated').addEventListener('change', function () { state.undated = this.checked; render(); });
   var pick = function (tr) { state.sel = tr.dataset.sku; if (tr.dataset.point) state.point = tr.dataset.point; };
   el('invPlanRows').addEventListener('click', function (e) {
+    var wb = e.target.closest('.inv-wh-btn');
+    if (wb) { openWh[wb.dataset.sku] = !openWh[wb.dataset.sku]; render(); return; }
     var tr = e.target.closest('tr.inv-plan-row');
     if (!tr) return;
     pick(tr);
@@ -534,6 +580,7 @@
     render();
   });
   el('invPlanRows').addEventListener('keydown', function (e) {
+    if (e.target.closest('.inv-wh-btn')) return;   // the button handles its own Enter/Space
     var tr = e.target.closest('tr.inv-plan-row');
     if (!tr) return;
     var step = { ArrowDown: 1, ArrowUp: -1 }[e.key];

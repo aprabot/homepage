@@ -1658,3 +1658,19 @@
    row and the buttons sit together on the right. */
 #dashboard .camp-actions:has(.camp-launch-btn:not([hidden])){flex-wrap:wrap;justify-content:flex-end}
 #dashboard .camp-actions:has(.camp-launch-btn:not([hidden])) .dsubtle{flex-basis:100%;margin:0 0 4px}
+
+/* Inventory: warehouse column, and per-warehouse stock rows under a SKU. */
+#dashboard .inv-plan-tbl td.inv-wh{white-space:nowrap;font-size:13px}
+#dashboard .inv-wh-name{color:var(--text)}
+#dashboard .inv-wh-code{display:block;margin-top:1px;font:500 11px var(--mono);color:var(--muted)}
+#dashboard .inv-wh-btn{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid var(--line-2);border-radius:999px;
+  background:none;color:var(--text);font:600 12px var(--body);cursor:pointer}
+#dashboard .inv-wh-btn::after{content:"";width:6px;height:6px;margin-top:-3px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);opacity:.7;transition:transform .15s}
+#dashboard .inv-wh-btn[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:3px}
+#dashboard .inv-wh-btn:hover{border-color:var(--muted)}
+#dashboard .inv-wh-btn:focus-visible{outline:2px solid var(--obv-accent);outline-offset:1px}
+#dashboard .inv-wh-row td{padding-top:7px;padding-bottom:7px;font-size:12.5px;color:var(--muted);background:color-mix(in srgb,var(--text) 2.5%,transparent)}
+#dashboard .inv-wh-row td.inv-wh{padding-left:14px;border-left:2px solid var(--line-2)}
+#dashboard .inv-wh-row td.n{color:var(--text)}
+#dashboard .inv-wh-more{font-size:12px}
