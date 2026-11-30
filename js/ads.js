@@ -990,7 +990,7 @@
       add('Account', l.customer_id ? l.customer_id.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') + ' (test)' : '');
       add('Status', l.status === 'PAUSED' ? 'Paused' : l.status);
       if (l.ad_group_id) add('Ad group', 'ID ' + l.ad_group_id + (l.keywords_added != null ? ' · ' + l.keywords_added + ' keywords · 1 responsive search ad' : ''));
-      else add('Ad group', 'None (launched before ad groups were supported)');
+      else add('Ad group', 'Not created by APRABot (launched before ad groups were supported)');
       add('Budget currency', l.currency);
       add('Postal codes targeted', (l.postal_targeted || []).join(', ') || 'None');
       if ((l.postal_missing || []).length) add('Not found on Google', l.postal_missing.join(', '));
