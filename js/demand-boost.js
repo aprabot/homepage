@@ -1,0 +1,213 @@
+/* Demand boost: SKUs with plenty of stock on hand but a weak forecast, and a
+   "Generate demand" button that opens a pre-filled campaign draft.
+
+   Everything comes from data already in the app: the approved forecast
+   (window.DATA: weekly actuals `a` and forecast `f` per SKU and postal code)
+   and the uploaded stock file (scenarios ?view=inbound). A SKU qualifies when
+   its stock on hand covers at least MIN_COVER weeks of forecast AND the
+   forecast for the next RECENT weeks is at least MIN_DROP% below its own
+   actual sales over the last RECENT weeks. Nothing is shown without both.
+
+   Shown in two places: a card on AI Insights, and a banner on Forecasts when
+   the selected SKU qualifies. Loaded after main.js, insights.js and ads.js. */
+(function () {
+  'use strict';
+  var INBOUND = 'https://ktksptlz75.execute-api.us-east-1.amazonaws.com/scenarios?view=inbound';
+  var MIN_COVER = 8;      // weeks of forecast the stock on hand must cover
+  var MIN_DROP = 15;      // % the forecast must sit below recent actual sales
+  var RECENT = 8;         // weeks compared on each side
+  var LOOKAHEAD = 12;     // weeks searched for the weakest week
+  var LEAD_DAYS = 3;      // campaign starts this many days before that week
+  var DAY = 86400000;
+
+  var stockPromise = null;
+  function stock() {
+    if (!stockPromise) {
+      stockPromise = APRA_SESSION.fetch(INBOUND)
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (d) { return (d.stock && d.stock.status === 'ok' && d.stock.by_sku) || null; })
+        .catch(function () { stockPromise = null; return null; });
+    }
+    return stockPromise;
+  }
+
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function utc(text) { return new Date(text + 'T00:00:00Z'); }
+  function today() { var n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); }
+  function avg(xs) { return xs.length ? xs.reduce(function (s, x) { return s + x; }, 0) / xs.length : null; }
+  function fine(x) { return typeof x === 'number' && isFinite(x); }
+  function short(d) { return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' }); }
+  function long(d) { return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+  function whole(n) { return Math.round(n).toLocaleString(); }
+
+  // Weeks of forecast `qty` lasts from week `from`.
+  function cover(f, from, qty) {
+    for (var i = from, n = 0; i < f.length; i++, n++) {
+      if (!fine(f[i])) return n;
+      if (qty < f[i]) return n + qty / f[i];
+      qty -= f[i];
+    }
+    return Infinity;
+  }
+
+  function analyse(D, bySku) {
+    var now = today();
+    var cur = D.weeks.findIndex(function (w) { var s = utc(w); return s <= now && now < new Date(+s + 7 * DAY); });
+    if (cur < 0) return [];
+    var out = [];
+    Object.keys(D.skus).sort().forEach(function (sku) {
+      var s = D.skus[sku], st = bySku[sku];
+      if (!st || !(st.present > 0)) return;
+      var actual = s.a.slice(0, cur).filter(fine).slice(-RECENT);
+      var ahead = s.f.slice(cur, cur + RECENT).filter(fine);
+      if (actual.length < RECENT || ahead.length < RECENT) return;
+      var was = avg(actual), will = avg(ahead);
+      var drop = was > 0 ? (was - will) / was * 100 : 0;
+      var weeks = cover(s.f, cur, st.present);
+      if (weeks < MIN_COVER || drop < MIN_DROP) return;
+      // Weakest week that still leaves LEAD_DAYS to start the campaign.
+      var low = -1;
+      for (var i = cur; i < Math.min(D.weeks.length, cur + LOOKAHEAD); i++) {
+        if (!fine(s.f[i]) || +utc(D.weeks[i]) - LEAD_DAYS * DAY < +now) continue;
+        if (low < 0 || s.f[i] < s.f[low]) low = i;
+      }
+      if (low < 0) return;
+      var weekStart = utc(D.weeks[low]);
+      // Postal codes where this SKU sells, busiest first in that week.
+      var zips = Object.keys(s.byZip || {}).filter(function (z) { return /^[A-Z0-9 -]{2,12}$/.test(z); })
+        .sort(function (x, y) { return ((s.byZip[y].f || [])[low] || 0) - ((s.byZip[x].f || [])[low] || 0); })
+        .slice(0, 100);
+      out.push({
+        sku: sku, onHand: st.present, coverWeeks: weeks, recentWeekly: was, forecastWeekly: will, drop: drop,
+        lowWeek: D.weeks[low], lowUnits: s.f[low], zips: zips,
+        start: iso(new Date(+weekStart - LEAD_DAYS * DAY)), end: iso(new Date(+weekStart + 6 * DAY)),
+      });
+    });
+    return out.sort(function (a, b) { return b.coverWeeks - a.coverWeeks; });
+  }
+
+  // Promise of qualifying SKUs; [] when the forecast or stock isn't there.
+  function find() {
+    var D = window.DATA;
+    if (!D || !D.skus || !D.weeks) return Promise.resolve([]);
+    return stock().then(function (bySku) { return bySku ? analyse(D, bySku) : []; });
+  }
+
+  function draft(item) {
+    var wk = utc(item.lowWeek);
+    var stamp = item.lowWeek.slice(5).replace('-', '');
+    return {
+      name: 'Demand boost · ' + item.sku + ' · week of ' + short(wk),
+      code: ('BOOST-' + item.sku.replace(/[^A-Z0-9]/gi, '') + '-' + stamp).toUpperCase().slice(0, 40),
+      platform: 'google', objective: 'Sales',
+      start_date: item.start, end_date: item.end,
+      scope: [{ sku: item.sku, postal_codes: item.zips, share: 100, start_date: item.start, end_date: item.end }],
+      note: 'Pre-filled for ' + item.sku + ': ' + whole(item.onHand) + ' units on hand, forecast down ' +
+        Math.round(item.drop) + '% with its weakest week starting ' + long(wk) + '. ' +
+        'Add the daily budget and the ad, check the rest, then save.',
+    };
+  }
+  function generate(item) {
+    if (typeof window.openCampaignDraft === 'function') window.openCampaignDraft(draft(item));
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  var BOLT = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M9 1 3 9h4l-1 6 6-8H8z" fill="currentColor"/></svg>';
+  function button(item) {
+    var b = el('button', 'dbtn db-go');
+    b.type = 'button';
+    b.innerHTML = BOLT + '<span>Generate demand</span>';
+    b.setAttribute('aria-label', 'Generate demand for ' + item.sku + ': open a pre-filled campaign');
+    b.onclick = function () { generate(item); };
+    return b;
+  }
+  function facts(item) {
+    var dl = el('dl', 'db-facts');
+    [['On hand', whole(item.onHand) + ' units'],
+     ['Stock lasts', item.coverWeeks === Infinity ? 'Past the forecast' : Math.round(item.coverWeeks) + ' weeks'],
+     ['Forecast', whole(item.forecastWeekly) + '/wk', 'down ' + Math.round(item.drop) + '% from ' + whole(item.recentWeekly) + '/wk sold'],
+     ['Weakest week', short(utc(item.lowWeek)), whole(item.lowUnits) + ' units']].forEach(function (f) {
+      var d = el('div');
+      d.append(el('dt', '', f[0]), el('dd', '', f[1]));
+      if (f[2]) d.append(el('dd', 'db-note', f[2]));
+      dl.append(d);
+    });
+    return dl;
+  }
+  function campaignLine(item) {
+    return 'Suggested campaign ' + long(utc(item.start)) + ' – ' + long(utc(item.end)) +
+      ', starting ' + LEAD_DAYS + ' days before that week' + (item.zips.length ? ', in ' + item.zips.length + ' postal code' + (item.zips.length === 1 ? '' : 's') + ' where it sells' : '') + '.';
+  }
+
+  // ---- AI Insights card ----
+  function renderInsights() {
+    var content = document.getElementById('insightsContent');
+    if (!content) return;
+    var sec = document.getElementById('dbInsights');
+    if (!sec) {
+      sec = el('section', 'ins-sec db-sec');
+      sec.id = 'dbInsights';
+      sec.hidden = true;
+      content.parentNode.insertBefore(sec, content);
+    }
+    find().then(function (items) {
+      sec.replaceChildren();
+      if (!items.length) { sec.hidden = true; return; }
+      var h = el('h3');
+      h.innerHTML = BOLT;
+      h.append(document.createTextNode('Demand boost'));
+      sec.append(h, el('p', 'dsubtle db-intro', 'Stock is sitting on the shelf while the forecast drops. A campaign before the weakest week can move it.'));
+      var list = el('ul', 'db-list');
+      items.forEach(function (item) {
+        var li = el('li', 'db-card');
+        var head = el('div', 'db-head');
+        head.append(el('b', 'db-sku', item.sku), el('span', 'db-tag', 'High stock · low forecast'));
+        li.append(head, facts(item), el('p', 'db-line', campaignLine(item)), button(item));
+        list.append(li);
+      });
+      sec.append(list);
+      sec.hidden = false;
+    });
+  }
+  if (typeof window.loadInsights === 'function') {
+    var loadInsights = window.loadInsights;
+    window.loadInsights = function (force) { var r = loadInsights.apply(this, arguments); renderInsights(); return r; };
+  }
+
+  // ---- Forecasts banner for the selected SKU ----
+  var banner = null;
+  function renderForecastBanner() {
+    var name = document.getElementById('selName'), filter = document.getElementById('fclySkuFilter');
+    if (!name || !filter) return;
+    var row = name.parentNode;
+    if (!banner) {
+      banner = el('div', 'db-banner');
+      banner.hidden = true;
+      row.parentNode.insertBefore(banner, row.nextSibling);
+    }
+    var sku = filter.value;
+    if (!sku || sku === 'ALL') { banner.hidden = true; return; }
+    find().then(function (items) {
+      if (filter.value !== sku) return;
+      var item = items.filter(function (i) { return i.sku === sku; })[0];
+      banner.replaceChildren();
+      if (!item) { banner.hidden = true; return; }
+      var text = el('div', 'db-banner-text');
+      text.append(el('b', '', 'High stock, low forecast'),
+        el('span', '', whole(item.onHand) + ' units on hand last about ' +
+          (item.coverWeeks === Infinity ? 'past the forecast' : Math.round(item.coverWeeks) + ' weeks') +
+          '. Forecast is down ' + Math.round(item.drop) + '%, weakest in the week of ' + long(utc(item.lowWeek)) + '.'));
+      banner.append(text, button(item));
+      banner.hidden = false;
+    });
+  }
+  var selName = document.getElementById('selName');
+  if (selName) new MutationObserver(renderForecastBanner).observe(selName, { childList: true, characterData: true, subtree: true });
+
+  window.APRA_DEMAND_BOOST = { find: find, refresh: function () { stockPromise = null; renderInsights(); renderForecastBanner(); } };
+})();

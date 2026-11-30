@@ -1151,6 +1151,22 @@
   document.getElementById('ads-close-plan').onclick = function () { planForm.hidden = true; };
   window.loadAdsCampaigns = loadCampaigns;
 
+  // Opens a new campaign form filled in from elsewhere in the app (Demand
+  // boost on AI Insights and Forecasts). Nothing is saved: the person adds
+  // what's missing (budget, ad) and saves or commits it themselves.
+  window.openCampaignDraft = function (d) {
+    goToCampaigns();
+    openPlan(null);
+    var el = planForm.elements;
+    ['name', 'code', 'objective', 'start_date', 'end_date'].forEach(function (n) { if (d[n]) el[n].value = d[n]; });
+    if (d.platform) { el.platform.value = d.platform; el.platform.dispatchEvent(new Event('change')); }
+    scopeLines.replaceChildren();
+    (d.scope && d.scope.length ? d.scope : [null]).forEach(addScope);
+    updatePlanTotal();
+    planError.textContent = d.note || '';
+    el.daily_budget_yen.focus({ preventScroll: true });
+  };
+
   // ---- Performance: launched campaigns with Google's live status and
   // results (read-only). Test accounts never serve ads, so their results
   // are real zeros; the page says so instead of looking broken.
