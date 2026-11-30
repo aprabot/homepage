@@ -1701,7 +1701,7 @@
 #dashboard .camp-paths-row .dsubtle{margin:0}
 
 /* ---- Demand boost (AI Insights card, Forecasts banner) ---- */
-#dashboard .db-sec{margin:0 0 20px}
+#dashboard .db-sec{margin:22px 0 24px}
 #dashboard .db-sec[hidden],#dashboard .db-banner[hidden]{display:none}
 #dashboard .db-sec h3{display:flex;align-items:center;gap:8px}
 #dashboard .db-sec h3 svg{color:var(--signal)}
