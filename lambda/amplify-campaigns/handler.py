@@ -1106,6 +1106,68 @@ def _plan_fields(org, body):
             'start_date': start.isoformat(), 'end_date': end.isoformat(), 'scope': lines}
 
 
+_MATCH_TYPES = ('BROAD', 'PHRASE', 'EXACT')
+
+
+def _ad_fields(ad, required):
+    """The Google ad group and responsive search ad for a plan. Limits are
+    Google's own: 3-15 headlines of up to 30 characters, 2-4 descriptions
+    of up to 90, display paths of up to 15, keywords of up to 80 characters
+    and 10 words. A draft may leave the whole section empty; a Google plan
+    must have it filled in to be committed (required=True)."""
+    if ad in (None, {}):
+        if required:
+            raise ValueError('Add the ad group and ad (final URL, keywords, headlines and descriptions) before committing a Google plan.')
+        return None
+    if not isinstance(ad, dict):
+        raise ValueError('Invalid ad details.')
+
+    def texts(field, low, high, limit, label):
+        values = ad.get(field) or []
+        if not isinstance(values, list) or any(not isinstance(v, str) for v in values):
+            raise ValueError(f'Invalid {label}.')
+        values = list(dict.fromkeys(v.strip() for v in values if v.strip()))
+        if not low <= len(values) <= high:
+            raise ValueError(f'Add {low} to {high} {label} (one per line).')
+        long = [v for v in values if len(v) > limit]
+        if long:
+            raise ValueError(f'{label.capitalize()} can be at most {limit} characters: "{long[0]}" has {len(long[0])}.')
+        return values
+
+    url = ad.get('final_url')
+    if not isinstance(url, str) or not re.fullmatch(r'https?://[^\s/$.?#][^\s]{1,2040}', url.strip()):
+        raise ValueError('Enter the final URL people land on, starting with https://.')
+    match = ad.get('match_type') or 'BROAD'
+    if match not in _MATCH_TYPES:
+        raise ValueError('Choose broad, phrase or exact match.')
+    cpc = ad.get('max_cpc')
+    if type(cpc) is not int or not 1 <= cpc <= 100000:
+        raise ValueError('Enter a whole-number max CPC bid of at least 1.')
+    keywords = texts('keywords', 1, 200, 80, 'keywords')
+    wordy = [k for k in keywords if len(k.split()) > 10]
+    if wordy:
+        raise ValueError(f'Keywords can have at most 10 words: "{wordy[0]}".')
+    out = {'final_url': url.strip(), 'match_type': match, 'max_cpc': cpc, 'keywords': keywords,
+           'headlines': texts('headlines', 3, 15, 30, 'headlines'),
+           'descriptions': texts('descriptions', 2, 4, 90, 'descriptions')}
+    name = ad.get('ad_group_name')
+    if name is not None:
+        if not isinstance(name, str) or len(name.strip()) > 120:
+            raise ValueError('Ad group name can be at most 120 characters.')
+        if name.strip():
+            out['ad_group_name'] = name.strip()
+    for path in ('path1', 'path2'):
+        value = ad.get(path)
+        if value is None or value == '':
+            continue
+        if not isinstance(value, str) or not re.fullmatch(r'[^\s/]{1,15}', value.strip()):
+            raise ValueError('Display paths are single words of up to 15 characters, without spaces or slashes.')
+        out[path] = value.strip()
+    if out.get('path2') and not out.get('path1'):
+        raise ValueError('Fill in the first display path before the second.')
+    return out
+
+
 def _plan_forecast_id(org, scope):
     forecast = _read_json(f'orgs/{org}/forecast/latest.json') or {}
     if not forecast.get('id'):
@@ -1142,6 +1204,9 @@ def _save_plan(org, email, event):
             if previous and previous['status'] != 'draft':
                 raise ValueError('Only a draft can be changed.')
             plan = {**key, 'code': code, **_plan_fields(org, body), 'status': 'draft'}
+            ad = _ad_fields(body.get('ad'), action == 'commit' and plan['platform'] == 'google')
+            if ad and plan['platform'] == 'google':
+                plan['ad'] = ad
             if action == 'commit':
                 if body.get('stock_unavailable_ack') is not True:
                     raise ValueError('Acknowledge that available stock and expected uplift could not be verified.')
@@ -1218,6 +1283,8 @@ def _launch_plan(org, email, body):
         return _resp(400, {'error': 'Only Google campaigns can be launched for now.'})
     if body.get('version') != plan.get('version'):
         return _resp(409, {'error': 'This plan changed. Reload and retry.'})
+    if not (plan.get('ad') or {}).get('keywords'):
+        return _resp(400, {'error': 'This plan has no ad group and ad. Withdraw it and commit a new plan that includes them.'})
     launch = plan.get('launch') or {}
     if launch.get('campaign_id'):
         return _resp(409, {'error': 'This plan is already on Google Ads.'})

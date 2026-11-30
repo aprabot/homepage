@@ -8,9 +8,17 @@ settings say mode "test". What it creates, in this order:
 
   1. a campaign budget (daily, in the Google account's own currency)
   2. a Search campaign, PAUSED, with the plan's start and end dates
-  3. location targets for the plan's postal codes that Google recognises
+  3. one ad group with the plan's max CPC bid
+  4. the plan's keywords in that ad group (one match type for all)
+  5. one responsive search ad (final URL, headlines, descriptions, paths)
+  6. location targets for the plan's postal codes that Google recognises
 
-Ad groups and ads need ad copy, so they are not created here.
+1-5 go in a single googleAds:mutate call, which Google applies all or
+nothing: if any part is rejected (a policy problem with a keyword or
+headline, say) nothing is created and the launch can be retried after the
+plan is fixed. Location targets come after, and a failure there is only a
+note, as before. The campaign stays PAUSED, so nothing serves until
+someone enables it in Google Ads.
 
 Settings live in s3://<bucket>/orgs/{org}/amplify/google_ads.json (not
 secret): client_id, login_customer_id (the manager), customer_id (the
@@ -119,23 +127,55 @@ def launch(secretsmanager, org, cfg, plan):
     token = access_token(secretsmanager, org, cfg)
     label = f"APRABot {plan['code']}"
 
-    budget = _call(token, cfg, f'customers/{customer}/campaignBudgets:mutate', {'operations': [{'create': {
-        'name': f'{label} budget', 'amountMicros': str(int(plan['daily_budget_yen']) * 1_000_000),
-        'deliveryMethod': 'STANDARD', 'explicitlyShared': False,
-    }}]})['results'][0]['resourceName']
+    ad = plan.get('ad') or {}
+    if not ad.get('final_url') or not ad.get('keywords') or not ad.get('headlines') or not ad.get('descriptions'):
+        raise GoogleAdsError('This plan has no ad group and ad yet. Add them to the plan before launching.')
+    base = f'customers/{customer}'
+    budget_tmp, campaign_tmp, group_tmp = f'{base}/campaignBudgets/-1', f'{base}/campaigns/-2', f'{base}/adGroups/-3'
+    ops = [
+        {'campaignBudgetOperation': {'create': {
+            'resourceName': budget_tmp, 'name': f'{label} budget',
+            'amountMicros': str(int(plan['daily_budget_yen']) * 1_000_000),
+            'deliveryMethod': 'STANDARD', 'explicitlyShared': False}}},
+        {'campaignOperation': {'create': {
+            'resourceName': campaign_tmp,
+            'name': f"{label} · {plan['name']}"[:250],
+            'advertisingChannelType': 'SEARCH',
+            'status': 'PAUSED',
+            'campaignBudget': budget_tmp,
+            'manualCpc': {},
+            'networkSettings': {'targetGoogleSearch': True, 'targetSearchNetwork': True,
+                                'targetContentNetwork': False, 'targetPartnerSearchNetwork': False},
+            'containsEuPoliticalAdvertising': 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING',
+            'startDateTime': f"{plan['start_date']} 00:00:00",
+            'endDateTime': f"{plan['end_date']} 23:59:59"}}},
+        {'adGroupOperation': {'create': {
+            'resourceName': group_tmp, 'campaign': campaign_tmp,
+            'name': (ad.get('ad_group_name') or f'{label} ad group')[:255],
+            'status': 'ENABLED', 'type': 'SEARCH_STANDARD',
+            'cpcBidMicros': str(int(ad['max_cpc']) * 1_000_000)}}},
+    ]
+    match = ad.get('match_type') or 'BROAD'
+    ops += [{'adGroupCriterionOperation': {'create': {
+        'adGroup': group_tmp, 'status': 'ENABLED', 'keyword': {'text': kw, 'matchType': match}}}}
+        for kw in ad['keywords']]
+    rsa = {'headlines': [{'text': h} for h in ad['headlines']],
+           'descriptions': [{'text': d} for d in ad['descriptions']]}
+    for path in ('path1', 'path2'):
+        if ad.get(path):
+            rsa[path] = ad[path]
+    ops.append({'adGroupAdOperation': {'create': {
+        'adGroup': group_tmp, 'status': 'ENABLED',
+        'ad': {'finalUrls': [ad['final_url']], 'responsiveSearchAd': rsa}}}})
 
-    campaign = _call(token, cfg, f'customers/{customer}/campaigns:mutate', {'operations': [{'create': {
-        'name': f"{label} · {plan['name']}"[:250],
-        'advertisingChannelType': 'SEARCH',
-        'status': 'PAUSED',
-        'campaignBudget': budget,
-        'manualCpc': {},
-        'networkSettings': {'targetGoogleSearch': True, 'targetSearchNetwork': True,
-                            'targetContentNetwork': False, 'targetPartnerSearchNetwork': False},
-        'containsEuPoliticalAdvertising': 'DOES_NOT_CONTAIN_EU_POLITICAL_ADVERTISING',
-        'startDateTime': f"{plan['start_date']} 00:00:00",
-        'endDateTime': f"{plan['end_date']} 23:59:59",
-    }}]})['results'][0]['resourceName']
+    results = _call(token, cfg, f'{base}/googleAds:mutate', {'mutateOperations': ops}).get('mutateOperationResponses', [])
+
+    def created(kind):
+        return [r[kind]['resourceName'] for r in results if kind in r]
+    budget = created('campaignBudgetResult')[0]
+    campaign = created('campaignResult')[0]
+    ad_group = created('adGroupResult')[0]
+    ad_resource = (created('adGroupAdResult') or [None])[0]
     campaign_id = campaign.rsplit('/', 1)[-1]
 
     postal = [p for line in plan.get('scope', []) for p in line.get('postal_codes', [])]
@@ -152,6 +192,8 @@ def launch(secretsmanager, org, cfg, plan):
     return {
         'platform': 'google', 'customer_id': customer, 'campaign_id': campaign_id,
         'campaign_resource': campaign, 'budget_resource': budget, 'status': 'PAUSED',
+        'ad_group_id': ad_group.rsplit('/', 1)[-1], 'ad_group_resource': ad_group,
+        'ad_resource': ad_resource, 'keywords_added': len(created('adGroupCriterionResult')),
         'currency': cfg.get('currency'), 'postal_targeted': targeted, 'postal_missing': missing,
         'geo_error': geo_error, 'url': campaign_url(cfg, campaign_id),
     }

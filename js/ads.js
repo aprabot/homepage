@@ -683,6 +683,97 @@
   var launchNowBtn = launchButton('ads-launch-plan', 'button', 'Launch to Google');
   commitPlanBtn.after(commitLaunchBtn, launchNowBtn);
 
+  // ---- Google ad group and ad (responsive search ad). Built here rather
+  // than in index.html; shown only for Google plans. Limits match Google's
+  // and the server's (_ad_fields in amplify-campaigns).
+  var AD_LIMITS = { headlines: [3, 15, 30], descriptions: [2, 4, 90], keywords: [1, 200, 80] };
+  var adBox = document.createElement('div');
+  adBox.id = 'ads-ad-section';
+  adBox.innerHTML =
+    '<h3 class="camp-sec">Ad group and ad</h3>' +
+    '<p class="dsubtle camp-help">What Google shows and when. Launch creates one ad group with these keywords and one responsive search ad. ' +
+    'Google mixes the headlines and descriptions to find what works.</p>' +
+    '<div class="ads-fields camp-grid-3">' +
+      '<label>Ad group name<input name="ad_group_name" maxlength="120" placeholder="Ad group 1"><small>Optional. Defaults to the campaign code.</small></label>' +
+      '<label>Final URL<input name="ad_final_url" type="url" maxlength="2048" placeholder="https://yourstore.com/products/…"><small>The page people land on.</small></label>' +
+      '<label>Max CPC bid (₹)<input name="ad_max_cpc" type="number" min="1" step="1" placeholder="20"><small>Most you pay per click.</small></label>' +
+    '</div>' +
+    '<div class="ads-fields camp-grid-ad">' +
+      '<label>Keywords<textarea name="ad_keywords" rows="7" placeholder="ai demand planning&#10;demand forecasting software"></textarea><small data-count="keywords"></small></label>' +
+      '<div class="camp-ad-col">' +
+        '<label>Match type<select name="ad_match_type">' +
+          '<option value="BROAD">Broad: related searches too</option>' +
+          '<option value="PHRASE">Phrase: searches that include the meaning</option>' +
+          '<option value="EXACT">Exact: same meaning only</option></select></label>' +
+        '<div class="camp-paths"><span class="camp-paths-label">Display path</span>' +
+          '<span class="camp-paths-row"><span class="dsubtle" data-ad-domain>yourstore.com</span>/' +
+          '<input name="ad_path1" maxlength="15" placeholder="forecast" aria-label="Display path 1">/' +
+          '<input name="ad_path2" maxlength="15" placeholder="planning" aria-label="Display path 2"></span>' +
+          '<small>Optional words shown in the ad\'s web address.</small></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="ads-fields camp-grid-ad">' +
+      '<label>Headlines<textarea name="ad_headlines" rows="7" placeholder="Forecast better&#10;In Stock &amp; Ready To Ship&#10;Plan stock with AI"></textarea><small data-count="headlines"></small></label>' +
+      '<label>Descriptions<textarea name="ad_descriptions" rows="4" placeholder="Plan stock with AI demand forecasts.&#10;Advertise only what you can deliver."></textarea><small data-count="descriptions"></small></label>' +
+    '</div>' +
+    '<div class="camp-ad-preview" aria-label="Ad preview"><span class="camp-ad-preview-tag">Preview</span>' +
+      '<div class="camp-ad-sponsored">Sponsored</div><div class="camp-ad-url" data-ad-preview="url"></div>' +
+      '<div class="camp-ad-head" data-ad-preview="head"></div><div class="camp-ad-desc" data-ad-preview="desc"></div></div>';
+  document.getElementById('ads-add-scope').after(adBox);
+  var adEl = function (n) { return planForm.elements['ad_' + n] || planForm.elements[n]; };
+  function adLines(n) {
+    var seen = {};
+    return adEl(n).value.split('\n').map(function (v) { return v.trim(); })
+      .filter(function (v) { if (!v || seen[v.toLowerCase()]) return false; seen[v.toLowerCase()] = 1; return true; });
+  }
+  function updateAdHelp() {
+    Object.keys(AD_LIMITS).forEach(function (n) {
+      var lim = AD_LIMITS[n], lines = adLines(n), out = adBox.querySelector('[data-count="' + n + '"]');
+      var long = lines.filter(function (v) { return v.length > lim[2]; });
+      var bad = long.length || (lines.length && (lines.length < lim[0] || lines.length > lim[1]));
+      out.textContent = lines.length + ' of ' + lim[0] + '–' + lim[1] + ', one per line, up to ' + lim[2] + ' characters each' +
+        (long.length ? ' · too long: "' + long[0] + '" (' + long[0].length + ')' : '');
+      out.classList.toggle('camp-bad', Boolean(bad));
+    });
+    var host = '';
+    try { host = new URL(adEl('final_url').value).hostname.replace(/^www\./, ''); } catch (e) { host = ''; }
+    adBox.querySelector('[data-ad-domain]').textContent = host || 'yourstore.com';
+    var heads = adLines('headlines'), descs = adLines('descriptions');
+    var paths = [adEl('path1').value.trim(), adEl('path2').value.trim()].filter(Boolean);
+    adBox.querySelector('[data-ad-preview="url"]').textContent = [host || 'yourstore.com'].concat(paths).join(' › ');
+    adBox.querySelector('[data-ad-preview="head"]').textContent = heads.slice(0, 3).join(' | ') || 'Your headlines appear here';
+    adBox.querySelector('[data-ad-preview="desc"]').textContent = descs.slice(0, 2).join(' ') || 'Your descriptions appear here.';
+  }
+  adBox.addEventListener('input', updateAdHelp);
+  function showAdSection() { adBox.hidden = planForm.elements.platform.value !== 'google'; }
+  planForm.elements.platform.addEventListener('change', showAdSection);
+  function fillAd(ad, readOnly) {
+    ad = ad || {};
+    adEl('ad_group_name').value = ad.ad_group_name || '';
+    adEl('final_url').value = ad.final_url || '';
+    adEl('max_cpc').value = ad.max_cpc || '';
+    adEl('match_type').value = ad.match_type || 'BROAD';
+    adEl('path1').value = ad.path1 || '';
+    adEl('path2').value = ad.path2 || '';
+    adEl('keywords').value = (ad.keywords || []).join('\n');
+    adEl('headlines').value = (ad.headlines || []).join('\n');
+    adEl('descriptions').value = (ad.descriptions || []).join('\n');
+    adBox.querySelectorAll('input, select, textarea').forEach(function (c) { c.disabled = Boolean(readOnly); });
+    showAdSection();
+    updateAdHelp();
+  }
+  function readAd() {
+    var ad = {
+      ad_group_name: adEl('ad_group_name').value.trim(), final_url: adEl('final_url').value.trim(),
+      match_type: adEl('match_type').value, keywords: adLines('keywords'),
+      headlines: adLines('headlines'), descriptions: adLines('descriptions'),
+      path1: adEl('path1').value.trim(), path2: adEl('path2').value.trim(),
+    };
+    if (adEl('max_cpc').value !== '') ad.max_cpc = Number(adEl('max_cpc').value);
+    var empty = !ad.final_url && !ad.keywords.length && !ad.headlines.length && !ad.descriptions.length && ad.max_cpc == null;
+    return empty ? null : ad;
+  }
+
   function updateLaunchButtons() {
     var ready = plansMeta.can_edit && plansMeta.google_ads.ready;
     var google = planForm.elements.platform.value === 'google';
@@ -735,6 +826,7 @@
     });
     planForm.elements.code.readOnly = Boolean(plan);
     renderLaunchDetails(plan);
+    fillAd(plan && plan.ad, readOnly);
     if (plan) plan.scope.forEach(addScope);
     else addScope(null);
     scopeLines.querySelectorAll('input, button').forEach(function (control) {
@@ -897,6 +989,8 @@
       add('Campaign ID', l.campaign_id);
       add('Account', l.customer_id ? l.customer_id.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3') + ' (test)' : '');
       add('Status', l.status === 'PAUSED' ? 'Paused' : l.status);
+      if (l.ad_group_id) add('Ad group', 'ID ' + l.ad_group_id + (l.keywords_added != null ? ' · ' + l.keywords_added + ' keywords · 1 responsive search ad' : ''));
+      else add('Ad group', 'None (launched before ad groups were supported)');
       add('Budget currency', l.currency);
       add('Postal codes targeted', (l.postal_targeted || []).join(', ') || 'None');
       if ((l.postal_missing || []).length) add('Not found on Google', l.postal_missing.join(', '));
@@ -1011,7 +1105,7 @@
       var cur = plansMeta.google_ads.currency || 'the Google account\'s currency';
       if (!confirm('Commit "' + (planForm.elements.name.value || 'this plan') + '" and create it in your Google Ads TEST account?\n\n' +
         'Available stock and expected uplift could not be verified; the plan will still feed forecasts.\n' +
-        'On Google it is created paused, in a test account: no ads run and nothing is charged. ' +
+        'On Google it is created paused, with its ad group, keywords and ad, in a test account: no ads run and nothing is charged. ' +
         'Daily budget ' + yen(Number(planForm.elements.daily_budget_yen.value)) + ' is sent to Google as ' + cur + '.')) return;
     } else if (action === 'commit' && !confirm(stockWarning)) return;
     var values = Object.fromEntries(new FormData(planForm));
@@ -1029,6 +1123,7 @@
       daily_budget_yen: Number(values.daily_budget_yen), start_date: values.start_date,
       end_date: values.end_date, scope: scope, stock_unavailable_ack: action === 'commit',
     };
+    if (values.platform === 'google') payload.ad = readAd();
     if (currentPlan) payload.version = currentPlan.version;
     var buttons = planForm.querySelectorAll('button');
     buttons.forEach(function (button) { button.disabled = true; });
