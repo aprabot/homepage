@@ -1698,3 +1698,4 @@
 #dashboard .camp-ad-desc{font-size:13px;line-height:1.5;color:var(--text);opacity:.85;margin-top:4px;overflow-wrap:anywhere}
 [data-theme="light"] #dashboard .camp-ad-head{color:#1a0dab}
 [data-theme="light"] #dashboard .camp-ad-preview{background:#fff}
+#dashboard .camp-paths-row .dsubtle{margin:0}
