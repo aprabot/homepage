@@ -1764,3 +1764,31 @@
 #dashboard .ins-list li p{line-height:1.55}
 #dashboard .ins-stats>div+div{padding:0;border:0}
 @media(max-width:600px){#dashboard .ins-stats{flex-direction:column}}
+
+/* Ads insights: Campaign check-up and Stock-out risk */
+#dashboard #insPaneAds .ins-sec:first-child,#dashboard #insAdsBody>div:first-child>.ins-sec{margin-top:0}
+#dashboard .ai-sec{margin:0 0 34px}
+#dashboard .ai-sec h3 svg{color:var(--obv-accent)}
+#dashboard #aiStockout h3 svg{color:var(--ins-watch)}
+#dashboard .ai-intro{margin:-6px 0 14px}
+#dashboard .ai-small{margin:8px 0 12px;font-size:12px}
+#dashboard .ai-card[data-tone="risk"]{border-color:color-mix(in srgb,var(--ins-watch) 45%,var(--line))}
+#dashboard .ai-tag-risk{background:color-mix(in srgb,var(--ins-watch) 16%,transparent);color:var(--ins-watch)}
+#dashboard .ai-camps{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+#dashboard .ai-camp{padding:16px 18px;border:1px solid var(--line);border-radius:12px}
+#dashboard .ai-camp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#dashboard .ai-camp-name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#dashboard .ai-camp-name b{font-size:15px;color:var(--text)}
+#dashboard .ai-code{font-family:var(--mono,monospace);font-size:12px;color:var(--muted)}
+#dashboard .ai-chip{padding:3px 10px;border-radius:999px;border:1px solid var(--line-2);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+#dashboard .ai-chip[data-state="running"],#dashboard .ai-chip[data-state="scheduled"]{color:var(--ins-opp);border-color:color-mix(in srgb,var(--ins-opp) 50%,transparent)}
+#dashboard .ai-chip[data-state="paused"],#dashboard .ai-chip[data-state="not"],#dashboard .ai-chip[data-state="removed"]{color:var(--ins-watch);border-color:color-mix(in srgb,var(--ins-watch) 50%,transparent)}
+#dashboard .ai-when{margin:6px 0 0;font-size:12.5px}
+#dashboard .ai-notes{display:grid;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+#dashboard .ai-notes li{position:relative;padding-left:16px;font-size:13.5px;line-height:1.5;color:var(--text)}
+#dashboard .ai-notes li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--muted)}
+#dashboard .ai-notes li[data-tone="risk"]::before{background:var(--ins-watch)}
+#dashboard .ai-notes li[data-tone="ok"]::before{background:var(--ins-opp)}
+#dashboard .ai-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#dashboard .ai-acts a.camp-btn{display:inline-flex;align-items:center;text-decoration:none}
+#dashboard .ai-acts .camp-btn+.camp-btn{margin-left:0}

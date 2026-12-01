@@ -503,7 +503,7 @@
   #ads-plan-list td:last-child button + button{margin-left:6px}
   @media(max-width:860px){.amp-connect-grid{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261201b">
+<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261201c">
 </head>
 <body>
 <div id="sessionRetry" hidden role="status">
@@ -1087,10 +1087,10 @@
       <!-- Ads insights: filled by js/demand-boost.js -->
       <div role="tabpanel" class="ins-pane" id="insPaneAds" aria-labelledby="insTabAds" hidden>
         <p class="dsubtle ins-ads-loading" id="insAdsLoading">Checking stock against the forecast…</p>
-        <div id="insAdsBody"></div>
+        <div id="insAdsBody"><div id="insAdsCheckup"></div><div id="insAdsStock"></div><div id="insAdsBoost"></div></div>
         <div class="ins-ads-empty" id="insAdsEmpty" hidden>
-          <h3>No SKUs need a demand boost right now</h3>
-          <p class="dsubtle">A SKU shows up here when its stock on hand covers 8 weeks or more of forecast and that forecast is at least 15% below its recent sales. It needs the stock file uploaded on Inventory.</p>
+          <h3>Nothing needs attention in ads right now</h3>
+          <p class="dsubtle">This tab checks your committed campaigns, SKUs with less than 4 weeks of stock, and SKUs with plenty of stock but a falling forecast. Stock checks need the stock file uploaded on Inventory.</p>
           <button type="button" class="camp-btn" id="insAdsCampaigns">Go to Campaigns</button>
         </div>
       </div>
@@ -2332,13 +2332,14 @@
 <script src="../js/overview-matrix.js?v=20261127p"></script>
 <script src="../js/opportunities.js?v=20261124b"></script>
 <script src="../js/scenarios.js?v=20261126s"></script>
-<script src="../js/insights.js?v=20261201b"></script>
+<script src="../js/insights.js?v=20261201c"></script>
 <script src="../js/inventory.js?v=20261126a"></script>
 <script src="../js/inventory-plan.js?v=20261128a"></script>
 <script src="../js/knowledge.js"></script>
 <script src="../js/support.js"></script>
 <script src="../js/ads.js?v=20261130c"></script>
-<script src="../js/demand-boost.js?v=20261201b"></script>
+<script src="../js/demand-boost.js?v=20261201c"></script>
+<script src="../js/ads-insights.js?v=20261201a"></script>
 <script src="../js/discount-schemes.js?v=20261123e"></script>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin=""></script>
 <script src="../js/india-festivals.js?v=20261124a"></script>

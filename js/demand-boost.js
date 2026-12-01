@@ -21,12 +21,15 @@
   var LEAD_DAYS = 3;      // campaign starts this many days before that week
   var DAY = 86400000;
 
-  var stockPromise = null;
+  var stockPromise = null, receipts = {};
   function stock() {
     if (!stockPromise) {
       stockPromise = APRA_SESSION.fetch(INBOUND)
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then(function (d) { return (d.stock && d.stock.status === 'ok' && d.stock.by_sku) || null; })
+        .then(function (d) {
+          receipts = (d.inbound && d.inbound.status === 'ok' && d.inbound.by_sku) || {};
+          return (d.stock && d.stock.status === 'ok' && d.stock.by_sku) || null;
+        })
         .catch(function () { stockPromise = null; return null; });
     }
     return stockPromise;
@@ -62,9 +65,15 @@
     return Infinity;
   }
 
+  // Index of the forecast week that contains today, or -1.
+  function currentWeek(D) {
+    var now = today();
+    return D.weeks.findIndex(function (w) { var s = utc(w); return s <= now && now < new Date(+s + 7 * DAY); });
+  }
+
   function analyse(D, bySku) {
     var now = today();
-    var cur = D.weeks.findIndex(function (w) { var s = utc(w); return s <= now && now < new Date(+s + 7 * DAY); });
+    var cur = currentWeek(D);
     if (cur < 0) return [];
     var out = [];
     Object.keys(D.skus).sort().forEach(function (sku) {
@@ -228,38 +237,34 @@
   // brief if the page has no tabs) ----
   function renderInsights() {
     var content = document.getElementById('insightsContent');
-    var body = document.getElementById('insAdsBody');
-    if (!content && !body) return;
-    var loading = document.getElementById('insAdsLoading'), empty = document.getElementById('insAdsEmpty');
-    var count = document.getElementById('insAdsCount');
+    var slot = document.getElementById('insAdsBoost') || document.getElementById('insAdsBody');
+    if (!content && !slot) return;
     var sec = document.getElementById('dbInsights');
     if (!sec) {
       sec = el('section', 'ins-sec db-sec');
       sec.id = 'dbInsights';
       sec.hidden = true;
-      if (body) body.append(sec); else content.parentNode.insertBefore(sec, content);
+      if (slot) slot.append(sec); else content.parentNode.insertBefore(sec, content);
     }
-    if (loading && !sec.childElementCount) loading.hidden = false;
     find().then(function (items) {
       sec.replaceChildren();
-      if (loading) loading.hidden = true;
-      if (empty) empty.hidden = Boolean(items.length);
-      if (count) { count.textContent = items.length; count.hidden = !items.length; }
-      if (!items.length) { sec.hidden = true; return; }
-      var h = el('h3');
-      h.innerHTML = BOLT;
-      h.append(document.createTextNode('Demand boost'));
-      sec.append(h, el('p', 'dsubtle db-intro', 'Stock is sitting on the shelf while the forecast drops. A campaign before the weakest week can move it.'));
-      var list = el('ul', 'db-list');
-      items.forEach(function (item) {
-        var li = el('li', 'db-card');
-        var head = el('div', 'db-head');
-        head.append(el('b', 'db-sku', item.sku), el('span', 'db-tag', 'High stock · low forecast'));
-        li.append(head, facts(item), el('p', 'db-line', campaignLine(item)), button(item));
-        list.append(li);
-      });
-      sec.append(list);
-      sec.hidden = false;
+      if (items.length) {
+        var h = el('h3');
+        h.innerHTML = BOLT;
+        h.append(document.createTextNode('Demand boost'));
+        sec.append(h, el('p', 'dsubtle db-intro', 'Stock is sitting on the shelf while the forecast drops. A campaign before the weakest week can move it.'));
+        var list = el('ul', 'db-list');
+        items.forEach(function (item) {
+          var li = el('li', 'db-card');
+          var head = el('div', 'db-head');
+          head.append(el('b', 'db-sku', item.sku), el('span', 'db-tag', 'High stock · low forecast'));
+          li.append(head, facts(item), el('p', 'db-line', campaignLine(item)), button(item));
+          list.append(li);
+        });
+        sec.append(list);
+      }
+      sec.hidden = !items.length;
+      if (typeof window.setAdsInsight === 'function') window.setAdsInsight('boost', items.length, items.length > 0);
     });
   }
   if (typeof window.loadInsights === 'function') {
@@ -297,5 +302,10 @@
   var selName = document.getElementById('selName');
   if (selName) new MutationObserver(renderForecastBanner).observe(selName, { childList: true, characterData: true, subtree: true });
 
-  window.APRA_DEMAND_BOOST = { find: find, refresh: function () { stockPromise = null; renderInsights(); renderForecastBanner(); } };
+  window.APRA_DEMAND_BOOST = {
+    find: find, cover: cover, currentWeek: currentWeek,
+    // [forecast, stock by SKU]; either is null when not available.
+    data: function () { return Promise.all([forecast(), stock()]); },
+    receipts: function () { return receipts; },
+    refresh: function () { stockPromise = null; renderInsights(); renderForecastBanner(); } };
 })();

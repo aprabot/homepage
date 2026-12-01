@@ -272,6 +272,26 @@
     });
     window.showInsightsTab = function (name) { pick(name === 'ads' ? tabs[1] : tabs[0]); };
   }
+  // Ads insights sections report in here: how many items need attention
+  // (the tab's count) and whether they showed anything. The empty state
+  // appears only once every section has answered and none showed anything.
+  var adsSections = { checkup: null, stockout: null, boost: null };
+  window.setAdsInsight = function (key, attention, shown) {
+    adsSections[key] = { n: attention || 0, shown: Boolean(shown) };
+    var keys = Object.keys(adsSections), total = 0, answered = 0, anyShown = false;
+    keys.forEach(function (k) {
+      var v = adsSections[k];
+      if (!v) return;
+      answered++; total += v.n; anyShown = anyShown || v.shown;
+    });
+    var count = document.getElementById('insAdsCount');
+    if (count) { count.textContent = total; count.hidden = !total; }
+    var loading = document.getElementById('insAdsLoading');
+    if (loading) loading.hidden = anyShown || answered === keys.length;
+    var empty = document.getElementById('insAdsEmpty');
+    if (empty) empty.hidden = !(answered === keys.length && !anyShown);
+  };
+
   var toCampaigns = document.getElementById('insAdsCampaigns');
   if (toCampaigns) toCampaigns.onclick = function () {
     var li = document.querySelector('.dnav li[title="Campaigns"]');
