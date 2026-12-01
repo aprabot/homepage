@@ -241,4 +241,32 @@
         errorEl.textContent = 'Could not load insights right now (' + err.message + ').';
       });
   };
+
+  // ---- Tabs: Forecast insights / Ads insights (arrow keys move between them).
+  var tabs = [document.getElementById('insTabForecast'), document.getElementById('insTabAds')];
+  if (tabs[0] && tabs[1]) {
+    var pick = function (tab, focus) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { pick(t); });
+      t.addEventListener('keydown', function (e) {
+        var to = e.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length] : e.key === 'ArrowLeft' ? tabs[(i + tabs.length - 1) % tabs.length]
+          : e.key === 'Home' ? tabs[0] : e.key === 'End' ? tabs[tabs.length - 1] : null;
+        if (to) { e.preventDefault(); pick(to, true); }
+      });
+    });
+    window.showInsightsTab = function (name) { pick(name === 'ads' ? tabs[1] : tabs[0]); };
+  }
+  var toCampaigns = document.getElementById('insAdsCampaigns');
+  if (toCampaigns) toCampaigns.onclick = function () {
+    var li = document.querySelector('.dnav li[title="Campaigns"]');
+    if (li) li.click();
+  };
 })();

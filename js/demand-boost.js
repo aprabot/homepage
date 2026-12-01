@@ -212,19 +212,27 @@
       ', starting ' + LEAD_DAYS + ' days before that week' + (item.zips.length ? ', in ' + item.zips.length + ' postal code' + (item.zips.length === 1 ? '' : 's') + ' where it sells' : '') + '.';
   }
 
-  // ---- AI Insights card ----
+  // ---- AI Insights: the Ads insights tab (falls back to above the forecast
+  // brief if the page has no tabs) ----
   function renderInsights() {
     var content = document.getElementById('insightsContent');
-    if (!content) return;
+    var body = document.getElementById('insAdsBody');
+    if (!content && !body) return;
+    var loading = document.getElementById('insAdsLoading'), empty = document.getElementById('insAdsEmpty');
+    var count = document.getElementById('insAdsCount');
     var sec = document.getElementById('dbInsights');
     if (!sec) {
       sec = el('section', 'ins-sec db-sec');
       sec.id = 'dbInsights';
       sec.hidden = true;
-      content.parentNode.insertBefore(sec, content);
+      if (body) body.append(sec); else content.parentNode.insertBefore(sec, content);
     }
+    if (loading && !sec.childElementCount) loading.hidden = false;
     find().then(function (items) {
       sec.replaceChildren();
+      if (loading) loading.hidden = true;
+      if (empty) empty.hidden = Boolean(items.length);
+      if (count) { count.textContent = items.length; count.hidden = !items.length; }
       if (!items.length) { sec.hidden = true; return; }
       var h = el('h3');
       h.innerHTML = BOLT;
