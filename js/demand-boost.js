@@ -104,10 +104,22 @@
   }
 
   // Promise of qualifying SKUs; [] when the forecast or stock isn't there.
+  // The forecast (window.DATA) can arrive after this page asks; wait up to a minute.
+  function forecast() {
+    return new Promise(function (resolve) {
+      var tries = 0;
+      (function check() {
+        var D = window.DATA;
+        if (D && D.skus && D.weeks) return resolve(D);
+        if (++tries > 200) return resolve(null);
+        setTimeout(check, 300);
+      })();
+    });
+  }
   function find() {
-    var D = window.DATA;
-    if (!D || !D.skus || !D.weeks) return Promise.resolve([]);
-    return stock().then(function (bySku) { return bySku ? analyse(D, bySku) : []; });
+    return Promise.all([forecast(), stock()]).then(function (r) {
+      return r[0] && r[1] ? analyse(r[0], r[1]) : [];
+    });
   }
 
   // Suggested ad text from what the app knows: the product name (if one is
