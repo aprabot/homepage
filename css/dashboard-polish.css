@@ -1792,3 +1792,4 @@
 #dashboard .ai-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 #dashboard .ai-acts a.camp-btn{display:inline-flex;align-items:center;text-decoration:none}
 #dashboard .ai-acts .camp-btn+.camp-btn{margin-left:0}
+#dashboard .ai-card>.camp-btn{align-self:flex-start;width:auto}
