@@ -104,7 +104,14 @@
       if (p.subject) big.append(node('span', '', p.subject));
       el.append(big);
     }
-    el.append(node('p', 'ins-card-detail', p.detail));
+    // When the big number and its SKU/week already say it, Lyra's sentence
+    // only repeats them: keep it for screen readers and the tooltip.
+    if (p.metric && p.subject) {
+      el.title = p.detail;
+      el.append(node('p', 'ins-sr', p.detail));
+    } else {
+      el.append(node('p', 'ins-card-detail', p.detail));
+    }
     var foot = node('div', 'ins-card-foot');
     if (p.conf) {
       var level = p.conf.toLowerCase();
@@ -174,7 +181,8 @@
       .forEach(function (s) {
         if (s[1] == null) return;
         var d = node('div', '');
-        d.append(node('dt', '', s[0]), node('dd', '', s[1]), node('dd', 'ins-stat-note', s[2]));
+        d.title = s[2];
+        d.append(node('dt', '', s[0]), node('dd', '', s[1]));
         stats.append(d);
       });
     stats.hidden = !stats.children.length;

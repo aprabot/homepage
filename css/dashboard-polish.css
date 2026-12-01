@@ -1749,3 +1749,18 @@
   #dashboard #insightsPanel li .ins-ask{opacity:0;transition:opacity .15s}
   #dashboard #insightsPanel li:hover .ins-ask,#dashboard #insightsPanel li:focus-within .ins-ask{opacity:1}
 }
+
+/* Forecast insights, calmer: the three stats become one quiet line under the
+   summary, cards lose the sentence that repeats their number, more air. */
+#dashboard .ins-stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:18px 0 0;padding:0;border:0}
+#dashboard .ins-stats>div,#dashboard .ins-stats>div:first-child{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:6px;padding:0;border:0}
+#dashboard .ins-stats dt{font-size:13px}
+#dashboard .ins-stats dd{margin:0;font-family:var(--body);font-size:13px;font-weight:600}
+#dashboard .ins-summary{font-size:14.5px}
+#dashboard .ins-sec{margin-top:40px}
+#dashboard .ins-card{gap:6px;padding:16px 16px 10px}
+#dashboard .ins-card-value b{font-size:24px}
+#dashboard .ins-card-foot{margin-top:auto;padding-top:6px}
+#dashboard .ins-list li p{line-height:1.55}
+#dashboard .ins-stats>div+div{padding:0;border:0}
+@media(max-width:600px){#dashboard .ins-stats{flex-direction:column}}
