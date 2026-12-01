@@ -762,6 +762,16 @@
     showAdSection();
     updateAdHelp();
   }
+  // The org's most recently saved Google ad that has a landing page.
+  var lastGoogleAd = null;
+  function pickLastGoogleAd(plans) {
+    var best = null, bestAt = '';
+    plans.forEach(function (p) {
+      var at = p.updated_at || p.created_at || '';
+      if (p.platform === 'google' && p.ad && p.ad.final_url && (!best || at > bestAt)) { best = p.ad; bestAt = at; }
+    });
+    return best;
+  }
   function readAd() {
     var ad = {
       ad_group_name: adEl('ad_group_name').value.trim(), final_url: adEl('final_url').value.trim(),
@@ -1011,6 +1021,7 @@
       if (!Array.isArray(res.body.plans)) throw new Error('Campaign planning is unavailable.');
       document.getElementById('ads-new-plan').disabled = !res.body.can_edit;
       plansMeta = { can_edit: Boolean(res.body.can_edit), google_ads: res.body.google_ads || {} };
+      lastGoogleAd = pickLastGoogleAd(res.body.plans);
       if (!planForm.hidden) updateLaunchButtons();
       list.replaceChildren();
       var plans = res.body.plans.slice().sort(function (a, b) {
@@ -1163,6 +1174,21 @@
     scopeLines.replaceChildren();
     (d.scope && d.scope.length ? d.scope : [null]).forEach(addScope);
     updatePlanTotal();
+    if (d.ad) {
+      fillAd(d.ad, false);
+      // Landing page and bid aren't known for a SKU: start from the org's
+      // last Google ad. Only blank fields are filled, so typing wins.
+      var fromLast = function () {
+        if (!lastGoogleAd || currentPlan || planForm.hidden) return;
+        if (!adEl('final_url').value && lastGoogleAd.final_url) adEl('final_url').value = lastGoogleAd.final_url;
+        if (!adEl('max_cpc').value && lastGoogleAd.max_cpc) adEl('max_cpc').value = lastGoogleAd.max_cpc;
+        updateAdHelp();
+      };
+      if (lastGoogleAd) fromLast();
+      else apiFetch(PLANS_API).then(function (res) {
+        if (res.ok && Array.isArray(res.body.plans)) { lastGoogleAd = pickLastGoogleAd(res.body.plans); fromLast(); }
+      }).catch(function () {});
+    }
     planError.textContent = d.note || '';
     el.daily_budget_yen.focus({ preventScroll: true });
   };
