@@ -1013,6 +1013,25 @@
     box.hidden = !box.children.length;
   }
 
+  // Withdrawn plans stay on record but are hidden until asked for.
+  var showWithdrawn = false;
+  var withdrawnToggle = document.createElement('button');
+  withdrawnToggle.type = 'button';
+  withdrawnToggle.className = 'camp-btn camp-withdrawn-toggle';
+  withdrawnToggle.hidden = true;
+  document.getElementById('ads-plan-status').before(withdrawnToggle);
+  function applyWithdrawnFilter() {
+    var rows = document.querySelectorAll('#ads-plan-list tr[data-status="withdrawn"]');
+    var visible = document.querySelectorAll('#ads-plan-list tr:not([data-status="withdrawn"])').length;
+    rows.forEach(function (r) { r.hidden = !showWithdrawn; });
+    withdrawnToggle.hidden = !rows.length;
+    withdrawnToggle.textContent = (showWithdrawn ? 'Hide withdrawn' : 'Show withdrawn') + ' (' + rows.length + ')';
+    withdrawnToggle.setAttribute('aria-expanded', String(showWithdrawn));
+    if (rows.length && !visible && !showWithdrawn) planStatus.textContent = 'All campaign plans are withdrawn.';
+    else if (planStatus.textContent === 'All campaign plans are withdrawn.') planStatus.textContent = '';
+  }
+  withdrawnToggle.onclick = function () { showWithdrawn = !showWithdrawn; applyWithdrawnFilter(); };
+
   function loadCampaigns() {
     var list = document.getElementById('ads-plan-list');
     planStatus.textContent = 'Loading campaigns…';
@@ -1094,6 +1113,7 @@
         }
         row.addEventListener('click', open);
       });
+      applyWithdrawnFilter();
     }).catch(function (err) { planStatus.textContent = err.message; });
   }
 

@@ -1726,3 +1726,7 @@
   background:color-mix(in srgb,var(--signal) 7%,transparent)}
 #dashboard .db-banner-text{display:grid;gap:2px;font-size:13px;color:var(--muted);flex:1 1 320px}
 #dashboard .db-banner-text b{color:var(--text);font-size:13.5px}
+
+/* Campaigns: show/hide withdrawn plans */
+#dashboard .camp-withdrawn-toggle{display:block;margin:12px 16px 4px;color:var(--muted)}
+#dashboard .camp-withdrawn-toggle[hidden]{display:none}
