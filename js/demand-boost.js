@@ -13,6 +13,7 @@
 (function () {
   'use strict';
   var INBOUND = 'https://ktksptlz75.execute-api.us-east-1.amazonaws.com/scenarios?view=inbound';
+  var PLANS = 'https://ktksptlz75.execute-api.us-east-1.amazonaws.com/amplify-campaigns?view=plans';
   var SKU_LABELS = 'https://ktksptlz75.execute-api.us-east-1.amazonaws.com/amplify-campaigns/sku-labels';
   var MIN_COVER = 8;      // weeks of forecast the stock on hand must cover
   var MIN_DROP = 15;      // % the forecast must sit below recent actual sales
@@ -44,6 +45,18 @@
         .catch(function () { labelsPromise = null; return {}; });
     }
     return labelsPromise;
+  }
+
+  // Every campaign code the org has used, withdrawn plans included.
+  function usedCodes() {
+    return APRA_SESSION.fetch(PLANS)
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (d) {
+        var used = {};
+        ((d && d.plans) || []).forEach(function (p) { used[p.code] = true; });
+        return used;
+      })
+      .catch(function () { return {}; });
   }
 
   function iso(d) { return d.toISOString().slice(0, 10); }
@@ -194,9 +207,14 @@
   }
   function generate(item) {
     if (typeof window.openCampaignDraft !== 'function') return;
-    labels().then(function (l) {
+    Promise.all([labels(), usedCodes()]).then(function (r) {
+      var l = r[0], used = r[1];
       var name = l && l[item.sku] && typeof l[item.sku].label === 'string' ? l[item.sku].label.trim() : '';
-      window.openCampaignDraft(draft(item, name));
+      var d = draft(item, name);
+      // Codes stay taken after a plan is withdrawn: add -2, -3, ... until free.
+      var base = d.code, n = 1;
+      while (used[d.code]) { n++; d.code = base.slice(0, 40 - String(n).length - 1) + '-' + n; }
+      window.openCampaignDraft(d);
     });
   }
 
