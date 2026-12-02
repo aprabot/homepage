@@ -54,6 +54,29 @@
     return el;
   }
 
+  // A SKU named anywhere on this page opens its forecast.
+  window.openSkuForecast = function (sku) {
+    var li = document.querySelector('.dnav li[title="Forecasts"]');
+    if (li) li.click();
+    if (typeof window.selectSku === 'function') window.selectSku(sku);
+    window.scrollTo(0, 0);
+  };
+  function skuLink(sku) {
+    var b = node('button', 'ins-sku', sku);
+    b.type = 'button';
+    b.title = 'Open the ' + sku + ' forecast';
+    b.onclick = function (e) { e.stopPropagation(); window.openSkuForecast(sku); };
+    return b;
+  }
+  // Text with every "SKU-123" turned into a link; the rest stays plain text.
+  function withSkus(el, text) {
+    String(text || '').split(/(\bSKU-\d+\b)/).forEach(function (part, i) {
+      if (!part) return;
+      el.append(i % 2 ? skuLink(part) : document.createTextNode(part));
+    });
+    return el;
+  }
+
   // Opens Lyra with a question about one item. Never sends it; the user
   // reviews it first, like every other chat-adjacent feature. A draft the
   // user typed themselves is kept; one this page filled in is replaced.
@@ -101,7 +124,7 @@
     if (p.metric) {
       var big = node('p', 'ins-card-value');
       big.append(node('b', '', p.metric));
-      if (p.subject) big.append(node('span', '', p.subject));
+      if (p.subject) big.append(/^SKU-\d+$/.test(p.subject) ? withSkus(node('span', ''), p.subject) : node('span', '', p.subject));
       el.append(big);
     }
     // When the big number and its SKU/week already say it, Lyra's sentence
@@ -110,7 +133,7 @@
       el.title = p.detail;
       el.append(node('p', 'ins-sr', p.detail));
     } else {
-      el.append(node('p', 'ins-card-detail', p.detail));
+      el.append(withSkus(node('p', 'ins-card-detail'), p.detail));
     }
     var foot = node('div', 'ins-card-foot');
     if (p.conf) {
@@ -126,7 +149,7 @@
 
   function listItem(text, question) {
     var el = node('li', '');
-    el.append(node('p', '', text), askBtn(question, text.slice(0, 60)));
+    el.append(withSkus(node('p', ''), text), askBtn(question, text.slice(0, 60)));
     return el;
   }
 
@@ -155,7 +178,9 @@
     taglineEl.textContent = data.tagline || '';
     taglineEl.hidden = !data.tagline;   // older briefs have no tagline
     document.getElementById('insightsHeadline').textContent = data.headline || '';
-    document.getElementById('insightsSummary').textContent = data.summary || '';
+    var summaryEl = document.getElementById('insightsSummary');
+    summaryEl.replaceChildren();
+    withSkus(summaryEl, data.summary || '');
 
     // "Ask Lyra" opens the chat pre-filled with a question about this brief.
     var ask = document.getElementById('insightsAskLyraBtn');
@@ -225,6 +250,91 @@
     document.getElementById('insightsLoading').style.display = 'none';
     document.getElementById('insightsError').style.display = 'none';
     document.getElementById('insightsContent').style.display = '';
+    renderAhead();
+  }
+
+  // ---- Next 12 weeks: total forecast per week, with the same week last
+  // year as a tick, from the approved forecast (window.DATA.all). ----
+  var AHEAD = 12;
+  function weekDay(iso, year) {
+    return new Date(iso + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: year ? 'numeric' : undefined, timeZone: 'UTC' });
+  }
+  function num(n) { return Math.round(n).toLocaleString(); }
+  function waitForForecast(cb, tries) {
+    var D = window.DATA;
+    if (D && D.all && D.weeks) return cb(D);
+    if ((tries || 0) > 200) return;
+    setTimeout(function () { waitForForecast(cb, (tries || 0) + 1); }, 300);
+  }
+  function renderAhead() {
+    waitForForecast(function (D) {
+      var stats = document.getElementById('insightsStats');
+      var sec = document.getElementById('insAhead');
+      if (!sec) {
+        sec = node('section', 'ins-sec ins-ahead');
+        sec.id = 'insAhead';
+        stats.after(sec);
+      }
+      sec.replaceChildren();
+      var now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      var cur = D.weeks.findIndex(function (w) { var t = Date.parse(w + 'T00:00:00Z'); return t <= today && today < t + 7 * 864e5; });
+      var fine = function (x) { return typeof x === 'number' && isFinite(x); };
+      if (cur < 0) { sec.hidden = true; return; }
+      var rows = [];
+      for (var i = cur; i < Math.min(D.weeks.length, cur + AHEAD); i++) {
+        if (!fine(D.all.f[i])) break;
+        rows.push({ week: D.weeks[i], f: D.all.f[i], ly: D.all.lastYear && fine(D.all.lastYear[i]) ? D.all.lastYear[i] : null });
+      }
+      if (rows.length < 4) { sec.hidden = true; return; }
+      sec.hidden = false;
+      var sum = function (k) { return rows.reduce(function (a, r) { return a + (r[k] || 0); }, 0); };
+      var avg = sum('f') / rows.length;
+      var hasLy = rows.every(function (r) { return r.ly != null; });
+      var vsLy = hasLy ? (sum('f') - sum('ly')) / sum('ly') * 100 : null;
+      var hi = rows.reduce(function (a, r) { return r.f > a.f ? r : a; });
+      var lo = rows.reduce(function (a, r) { return r.f < a.f ? r : a; });
+
+      sec.append(node('h3', '', 'Next ' + rows.length + ' weeks'));
+      var line = 'The forecast averages ' + num(avg) + ' units a week' +
+        (vsLy == null ? '' : ', ' + Math.abs(vsLy).toFixed(0) + '% ' + (vsLy >= 0 ? 'above' : 'below') + ' the same weeks last year') +
+        '. Busiest: week of ' + weekDay(hi.week) + ' (' + num(hi.f) + '). Quietest: week of ' + weekDay(lo.week) + ' (' + num(lo.f) + ').';
+      sec.append(node('p', 'ins-ahead-sum', line));
+
+      var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r.f, r.ly || 0); })) || 1;
+      var chart = node('ol', 'ins-ahead-bars');
+      chart.setAttribute('aria-label', 'Weekly forecast, next ' + rows.length + ' weeks');
+      rows.forEach(function (r) {
+        var li = node('li', '');
+        li.tabIndex = 0;
+        if (r === hi) li.dataset.mark = 'hi';
+        if (r === lo) li.dataset.mark = 'lo';
+        var label = 'Week of ' + weekDay(r.week, true) + ': ' + num(r.f) + ' units forecast' +
+          (r.ly != null ? ', ' + num(r.ly) + ' last year' : '');
+        li.setAttribute('aria-label', label);
+        var col = node('span', 'ins-ahead-col');
+        var bar = node('span', 'ins-ahead-bar');
+        bar.style.height = (r.f / max * 100) + '%';
+        col.append(bar);
+        if (r.ly != null) {
+          var tick = node('span', 'ins-ahead-ly');
+          tick.style.bottom = (r.ly / max * 100) + '%';
+          col.append(tick);
+        }
+        var tip = node('span', 'ins-ahead-tip');
+        tip.setAttribute('aria-hidden', 'true');
+        tip.append(node('b', '', 'Week of ' + weekDay(r.week, true)), node('span', '', num(r.f) + ' forecast'));
+        if (r.ly != null) tip.append(node('span', '', num(r.ly) + ' last year (' + (r.f >= r.ly ? '+' : '−') + Math.abs((r.f - r.ly) / r.ly * 100).toFixed(0) + '%)'));
+        li.append(col, node('span', 'ins-ahead-x', weekDay(r.week)), tip);
+        chart.append(li);
+      });
+      sec.append(chart);
+      if (hasLy || rows.some(function (r) { return r.ly != null; })) {
+        var legend = node('p', 'ins-ahead-legend');
+        legend.append(node('span', 'ins-key-f'), document.createTextNode('Forecast, units per week'),
+          node('span', 'ins-key-ly'), document.createTextNode('Same week last year'));
+        sec.append(legend);
+      }
+    });
   }
 
   window.loadInsights = function (force) {
@@ -290,7 +400,39 @@
     if (loading) loading.hidden = anyShown || answered === keys.length;
     var empty = document.getElementById('insAdsEmpty');
     if (empty) empty.hidden = !(answered === keys.length && !anyShown);
+    renderAdsSummary();
   };
+  // One line on top of the Ads tab: what needs doing, each part jumping to its section.
+  var ADS_PARTS = [
+    ['checkup', 'aiCheckup', 'campaign needs attention', 'campaigns need attention'],
+    ['stockout', 'aiStockout', 'SKU is low on stock', 'SKUs are low on stock'],
+    ['boost', 'dbInsights', 'SKU could use a demand boost', 'SKUs could use a demand boost'],
+  ];
+  function renderAdsSummary() {
+    var pane = document.getElementById('insPaneAds');
+    if (!pane) return;
+    var box = document.getElementById('insAdsSummary');
+    if (!box) {
+      box = node('div', 'ins-ads-summary');
+      box.id = 'insAdsSummary';
+      box.setAttribute('aria-label', 'Summary');
+      pane.insertBefore(box, pane.firstChild);
+    }
+    box.replaceChildren();
+    var parts = ADS_PARTS.filter(function (p) { return adsSections[p[0]] && adsSections[p[0]].n > 0; });
+    box.hidden = !parts.length;
+    parts.forEach(function (p) {
+      var n = adsSections[p[0]].n;
+      var b = node('button', 'ins-ads-jump');
+      b.type = 'button';
+      b.append(node('b', '', String(n)), document.createTextNode(' ' + (n === 1 ? p[2] : p[3])));
+      b.onclick = function () {
+        var target = document.getElementById(p[1]);
+        if (target) { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
+      };
+      box.append(b);
+    });
+  }
 
   var toCampaigns = document.getElementById('insAdsCampaigns');
   if (toCampaigns) toCampaigns.onclick = function () {

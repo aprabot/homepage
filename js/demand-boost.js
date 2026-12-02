@@ -257,7 +257,9 @@
         items.forEach(function (item) {
           var li = el('li', 'db-card');
           var head = el('div', 'db-head');
-          head.append(el('b', 'db-sku', item.sku), el('span', 'db-tag', 'High stock · low forecast'));
+          var skuEl = el(typeof window.openSkuForecast === 'function' ? 'button' : 'b', 'db-sku ins-sku', item.sku);
+        if (skuEl.tagName === 'BUTTON') { skuEl.type = 'button'; skuEl.title = 'Open the ' + item.sku + ' forecast'; skuEl.onclick = function () { window.openSkuForecast(item.sku); }; }
+        head.append(skuEl, el('span', 'db-tag', 'High stock · low forecast'));
           li.append(head, facts(item), el('p', 'db-line', campaignLine(item)), button(item));
           list.append(li);
         });

@@ -33,6 +33,14 @@
   function getJson(url) {
     return APRA_SESSION.fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
   }
+  function skuHead(sku) {
+    if (typeof window.openSkuForecast !== 'function') return el('b', 'db-sku', sku);
+    var b = el('button', 'db-sku ins-sku', sku);
+    b.type = 'button';
+    b.title = 'Open the ' + sku + ' forecast';
+    b.onclick = function () { window.openSkuForecast(sku); };
+    return b;
+  }
   function goToCampaigns() {
     var li = document.querySelector('.dnav li[title="Campaigns"]');
     if (li) li.click();
@@ -108,7 +116,7 @@
       var li = el('li', 'db-card ai-card');
       li.dataset.tone = 'risk';
       var head = el('div', 'db-head');
-      head.append(el('b', 'db-sku', x.sku), el('span', 'db-tag ai-tag-risk', 'Low stock'));
+      head.append(skuHead(x.sku), el('span', 'db-tag ai-tag-risk', 'Low stock'));
       li.append(head, factList([
         ['Available', whole(x.available) + ' units', 'on hand + in transit'],
         ['Open orders', whole(x.openpo) + ' units', 'no arrival date'],
@@ -206,8 +214,8 @@
         ' · ₹' + whole(p.daily_budget_yen) + '/day';
       li.append(top, el('p', 'dsubtle ai-when', when));
       var ul = el('ul', 'ai-notes');
+      if (c.notes.some(function (n) { return n[0] === 'risk'; })) attention++;
       c.notes.forEach(function (n) {
-        if (n[0] === 'risk') attention++;
         var item = el('li', '', n[1]);
         item.dataset.tone = n[0];
         ul.append(item);
