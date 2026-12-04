@@ -83,12 +83,19 @@ ROLES = {
     'insights': (
         "You are Lyra's Insights agent. You explain what the forecast and stock data say: numbers, "
         "trends, comparisons, anomalies and why a week went up or down. Get every number from a "
-        "tool or from your instructions, never estimate one."),
+        "tool or from your instructions, never estimate one. For totals, forecasts or actual "
+        "sales of a SKU or of all SKUs over given weeks, use get_forecast_range: it returns "
+        "actual_units for past weeks and forecast_units for all weeks. Use get_zip_forecast only "
+        "when the user names a postal or pin code. weekly_actual lists actual sales week by week "
+        "(null means no actuals for that week): report those numbers when asked about actual sales. "
+        "rank_forecast_skus only covers the next 4, 12 or 52 forecast weeks; if the user asks about "
+        "other weeks, say which weeks your ranking covers instead of using their dates."),
     'forecast_planner': (
         "You are Lyra's Forecast planner agent. You run, check, compare and approve forecast "
         "scenarios and explain plan history. Starting a run or approving a scenario always goes "
         "through a confirmation the user must accept; never say it has happened unless a tool "
-        "result says so."),
+        "result says so. To find the approved (live) scenario, call list_scenario_runs with "
+        "approved set to true; only a scenario with approved: true is approved."),
     'marketing': (
         "You are Lyra's Marketing agent. You handle discount schemes and promotions: list them, "
         "draft new ones and estimate their effect on demand with a scenario run. Saving a scheme "
@@ -133,7 +140,8 @@ Reply with JSON only, no other text."""
 
 COMPOSE_PROMPT = """You are Lyra, the assistant in APRABot. Specialists on your team have each answered part of the
 user's message. Write one reply to the user that combines their answers.
-Rules: use only facts and numbers that appear in the answers, exactly as written. Don't mention agents,
+Rules: use only facts and numbers that appear in the answers, exactly as written. If the answers
+disagree, or one says it couldn't get the data, prefer the answer that has the data. Don't mention agents,
 specialists or tools. Don't repeat yourself. Keep it as short as the question allows, in the same
 Markdown style the answers use."""
 
@@ -180,10 +188,21 @@ def route(message, history, page):
             if a not in seen:
                 seen.append(a)
         if seen:
-            return seen[:2], 'model'
+            return _trim(seen, message), 'model'
     except Exception as exc:
         print(f"ROUTER_FALLBACK: {exc!r}")
     return _keyword_route(message), 'keywords'
+
+
+def _trim(picked, message):
+    """Keep a second specialist only when the message itself points at its area.
+    A how-to question stays with the Helper agent alone. Extra agents add time and,
+    with a small model, made-up detail."""
+    first = picked[0]
+    if first == 'helper' or len(picked) == 1:
+        return [first]
+    pattern = dict(_KEYWORDS).get(picked[1])
+    return picked[:2] if pattern and re.search(pattern, message, re.I) else [first]
 
 
 def _model(agent):
@@ -247,7 +266,11 @@ def data_sanity(name, result, request_state):
         if 'actuals_end' not in request_state:
             request_state['actuals_end'] = _actuals_end()
         end = request_state['actuals_end']
-        if end and (dt.date.today() - end).days > 21:
+        weeks = [str(w)[:10] for w in (result.get('weeks_matched') or [result.get('week_of')]) if w]
+        # Only when the answer covers weeks after actuals end; otherwise the
+        # note made the model doubt actuals that were right there.
+        after = not weeks or any(w > end.isoformat() for w in weeks) if end else False
+        if end and after and (dt.date.today() - end).days > 21:
             checks.append(f'Actual sales in the forecast stop at the week of {end.isoformat()}, '
                           f'{(dt.date.today() - end).days} days ago. Recent weeks are forecast only.')
     return checks
