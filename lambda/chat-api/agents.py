@@ -103,8 +103,10 @@ ROLES = {
     'campaign_manager': (
         "You are Lyra's Campaign manager agent. You review the organization's ad campaign plans "
         "(list_campaign_plans) and check them against forecast and stock, for example whether "
-        "stock will last through a campaign. For any question about campaigns, call "
-        "list_campaign_plans first and base your answer on the plans it returns. You can't create, launch or change a campaign; for "
+        "stock will last through a campaign. Base your answer on the plans and the stock check you "
+        "are given. Say a campaign is covered only when the stock check's covers_campaign is true; "
+        "if the stock check has an error, say stock cover is unknown. Required inventory is not "
+        "stock on hand: never present it as available stock. You can't create, launch or change a campaign; for "
         "that, send the user to the Campaigns page (point_to_ui target 'Campaigns' if available)."),
 }
 
@@ -133,7 +135,8 @@ Examples:
 "Which scenario is approved?" -> {"agents": ["forecast_planner"]}
 "Create a 15% off scheme on SKU-002" -> {"agents": ["marketing"]}
 "Which campaigns are running?" -> {"agents": ["campaign_manager"]}
-"Do we have enough stock of SKU-001 for our campaigns?" -> {"agents": ["campaign_manager", "insights"]}
+"Do we have enough stock of SKU-001 for our campaigns?" -> {"agents": ["campaign_manager"]}
+"Is SKU-002 selling more than last year, and is it in any campaign?" -> {"agents": ["insights", "campaign_manager"]}
 
 Pick one agent. Pick two only when the message clearly needs both, in the order they should work.
 Reply with JSON only, no other text."""
@@ -201,6 +204,9 @@ def _trim(picked, message):
     first = picked[0]
     if first == 'helper' or len(picked) == 1:
         return [first]
+    if first == 'campaign_manager' and picked[1] == 'insights' and not re.search(
+            r'\b(trend|last year|compare|why|anomal|week of)', message, re.I):
+        return [first]  # it already gets plans, stock and forecast cover
     pattern = dict(_KEYWORDS).get(picked[1])
     return picked[:2] if pattern and re.search(pattern, message, re.I) else [first]
 
@@ -305,19 +311,26 @@ CAMPAIGN_TOOL = {'toolSpec': {
 }}
 
 
-def list_campaign_plans(inputs, request_state):
+def _api_get(path, request_state, what):
+    """GET one of APRABot's own API routes as the user who is chatting."""
     base, auth = request_state.get('api_base'), request_state.get('auth')
     if not base or not auth:
-        return {'error': 'Campaign plans are not available in this session.'}
-    req = urllib.request.Request(f'{base}/amplify-campaigns?view=plans',
-                                 headers={'Authorization': auth, 'Accept': 'application/json'})
+        return None, f'{what} are not available in this session.'
+    req = urllib.request.Request(f'{base}{path}', headers={'Authorization': auth, 'Accept': 'application/json'})
     try:
         with urllib.request.urlopen(req, timeout=8) as r:
-            body = json.loads(r.read().decode('utf-8'))
+            return json.loads(r.read().decode('utf-8')), None
     except urllib.error.HTTPError as exc:
-        return {'error': f'Could not read campaign plans (HTTP {exc.code}).'}
+        return None, f'Could not read {what.lower()} (HTTP {exc.code}).'
     except Exception as exc:
-        return {'error': f'Could not read campaign plans ({type(exc).__name__}).'}
+        return None, f'Could not read {what.lower()} ({type(exc).__name__}).'
+
+
+def list_campaign_plans(inputs, request_state):
+    body, error = _api_get('/amplify-campaigns?view=plans', request_state, 'Campaign plans')
+    print(f"LYRA_CAMPAIGN_PLANS: {error or len((body or {}).get('plans') or [])}")
+    if error:
+        return {'error': error}
     status = (inputs.get('status') or '').lower()
     sku = (inputs.get('sku') or '').upper()
     plans = []
@@ -340,6 +353,57 @@ def list_campaign_plans(inputs, request_state):
             'launched': bool(p.get('launch')),
         })
     return {'plans': plans, 'count': len(plans)}
+
+
+def _cover_weeks(f, start, qty):
+    """Weeks of forecast demand `qty` units last from week index `start` (same rule as the dashboard)."""
+    n = 0
+    for i in range(start, len(f)):
+        v = f[i]
+        if not isinstance(v, (int, float)) or v != v:
+            return n
+        if qty < v:
+            return n + (qty / v if v else 0)
+        qty -= v
+        n += 1
+    return None  # lasts beyond the forecast
+
+
+def campaign_stock_check(plans, request_state):
+    """Does stock (on hand + in transit + open orders) last through each campaign line?
+    Worked out in code from the uploaded stock file and the forecast, like the
+    dashboard's Stock-out risk card, so the model never has to estimate it."""
+    body, error = _api_get('/scenarios?view=inbound', request_state, 'Stock levels')
+    stock = (body or {}).get('stock') or {}
+    if error or stock.get('status') != 'ok':
+        return {'error': error or 'No stock file has been uploaded, so stock cover is unknown.'}
+    by_sku = stock.get('by_sku') or {}
+    data = H._get_forecast_data()
+    weeks = [dt.date.fromisoformat(str(w)[:10]) for w in data['weeks']]
+    today = dt.date.today()
+    cur = next((i for i, w in enumerate(weeks) if w <= today < w + dt.timedelta(days=7)), None)
+    if cur is None:
+        return {'error': "Today's date is outside the forecast, so stock cover can't be worked out."}
+    rows = []
+    for plan in plans:
+        for line in plan.get('scope') or []:
+            sku = line.get('sku')
+            st, f = by_sku.get(sku), (data.get('skus', {}).get(sku) or {}).get('f')
+            if not st or not f:
+                rows.append({'plan': plan.get('code'), 'sku': sku, 'result': 'no stock or forecast data for this SKU'})
+                continue
+            on_hand, in_transit, open_orders = st.get('present') or 0, st.get('intransit') or 0, st.get('openpo') or 0
+            cover = _cover_weeks(f, cur, on_hand + in_transit + open_orders)
+            runs_out = None if cover is None else weeks[cur] + dt.timedelta(days=round(cover * 7))
+            ends = line.get('end_date') or plan.get('end_date')
+            rows.append({
+                'plan': plan.get('code'), 'sku': sku, 'campaign_start': line.get('start_date') or plan.get('start_date'),
+                'campaign_end': ends, 'on_hand': on_hand, 'in_transit': in_transit, 'open_orders': open_orders,
+                'stock_runs_out_around': runs_out.isoformat() if runs_out else 'after the forecast ends',
+                'covers_campaign': runs_out is None or (bool(ends) and runs_out.isoformat() >= ends),
+            })
+    return {'checked_from_week': weeks[cur].isoformat(), 'lines': rows,
+            'method': 'on hand + in transit + open orders, used up week by week against the forecast'}
 
 
 # ------------------------------------------------------------ the team --
@@ -385,7 +449,15 @@ def run_specialist(agent, message, history, system, claims, request_state, page,
         # fetches the plans up front and hands them over.
         plans = query_execution('list_campaign_plans', {}, claims, request_state, trace)
         fetched = ("Campaign plans from the Query execution agent (withdrawn plans left out):\n"
-                   + json.dumps(plans, default=str)[:6000])
+                   + json.dumps(plans, default=str)[:5000])
+        if plans.get('plans'):
+            try:
+                check = campaign_stock_check(plans['plans'], request_state)
+            except Exception as exc:
+                check = {'error': f'Stock check failed ({type(exc).__name__}).'}
+            print(f"LYRA_CAMPAIGN_STOCK: {check.get('error') or len(check.get('lines') or [])}")
+            fetched += ("\n\nStock check from the Query execution agent:\n"
+                        + json.dumps(check, default=str)[:4000])
         note = f"{note}\n\n{fetched}" if note else fetched
 
     agent_system = (f"{system}\n\nYOUR ROLE ON THE TEAM: {ROLES[agent]}"
