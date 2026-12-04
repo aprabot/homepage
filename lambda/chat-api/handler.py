@@ -9,6 +9,8 @@ import boto3
 import jpholiday
 import os
 
+import agents  # Lyra's multi-agent layer (agents.py beside this file)
+
 BEDROCK_REGION = os.environ.get('BEDROCK_REGION', 'us-west-2')
 bedrock = boto3.client('bedrock-runtime', region_name=BEDROCK_REGION)
 s3      = boto3.client('s3')
@@ -2882,6 +2884,136 @@ def _text_of(message):
     return ''
 
 
+def _agent_loop(system, messages, tool_config, claims, request_state, page, fx, inference_config,
+                max_iter=6, run_tool=None, model=None):
+    """One agent's Converse tool loop. Used by the single-agent path and by
+    every specialist in agents.py. On-screen side effects (point_to, chart,
+    annotate, report, opened scenario) are collected in `fx`, shared across
+    all agents of one request. Returns the reply text ('' if none)."""
+    run_tool = run_tool or execute_tool
+    model = model or MODEL
+    tool_results = fx.setdefault('tool_results', {})  # (name, sorted-inputs) already executed this request
+    reply = ''
+    # Bounded loop rather than a single follow-up call: Nova sometimes
+    # chains a second tool call (e.g. point_to_ui then run_scenario)
+    # before it's ready to produce the final text, so one fixed
+    # round-trip isn't always enough. 6 iterations measured at ~1-2.5s
+    # each in practice.
+    for _ in range(max_iter):
+        resp = bedrock.converse(
+            modelId=model, system=[{'text': system}], messages=messages,
+            inferenceConfig=inference_config, toolConfig=tool_config,
+        )
+        output_message = resp['output']['message']
+
+        if resp.get('stopReason') != 'tool_use':
+            reply = _text_of(output_message)
+            break
+
+        messages.append(output_message)
+        tool_result_blocks = []
+        repeated_call = False
+        for block in output_message.get('content', []):
+            if 'toolUse' in block:
+                tu = block['toolUse']
+                inputs = tu.get('input') or {}
+                if tu['name'] == 'point_to_ui':
+                    target = inputs.get('target')
+                    if target in NAV_TARGETS:
+                        fx['point_to'] = target
+                if tu['name'] == 'generate_report':
+                    fx['trigger_report'] = True
+                # Nova occasionally gets stuck re-issuing the exact same
+                # tool call indefinitely (observed: point_to_ui with an
+                # unchanged target, 8+ times in a row) — detect the repeat
+                # directly instead of relying on the iteration budget.
+                call_sig = (tu['name'], json.dumps(inputs, sort_keys=True))
+                if call_sig in tool_results:
+                    repeated_call = True
+                    result = tool_results[call_sig]
+                else:
+                    result = run_tool(tu['name'], inputs, claims, request_state)
+                    tool_results[call_sig] = result
+                if tu['name'] == 'open_scenario' and result.get('opened'):
+                    fx['open_scenario_id'] = result['scenario_id']
+                if tu['name'] == 'compare_skus' and result.get('a') and result.get('b'):
+                    fx['chart'] = {
+                        'type': 'sku_compare',
+                        'a': {'sku': result['a']['sku'], 'series': result['a'].get('sparkline') or []},
+                        'b': {'sku': result['b']['sku'], 'series': result['b'].get('sparkline') or []},
+                    }
+                if tu['name'] == 'get_forecast_range' and 'error' not in result:
+                    fx['chart'] = {
+                        'type': 'range_trend',
+                        'series': result.get('series'),
+                        'weeks': result.get('weeks_matched') or [],
+                        'actual': result.get('weekly_actual') or [],
+                        'forecast': result.get('weekly_forecast') or [],
+                    }
+                if tu['name'] == 'explain_forecast_day' and 'error' not in result:
+                    # None sku means the currently-selected series should
+                    # switch to the all-SKU aggregate.
+                    fx['annotate'] = {
+                        'sku': result.get('series') if result.get('series') != 'all SKUs' else None,
+                        'week_of': result.get('week_of'),
+                        'label': _annotation_label(result),
+                    }
+                model_result = result
+                if tu['name'] == 'compare_skus':
+                    # The sparkline feeds the inline chart; the model was
+                    # pasting the raw number array into its reply.
+                    model_result = {k: ({kk: vv for kk, vv in v.items() if kk != 'sparkline'}
+                                        if isinstance(v, dict) else v) for k, v in result.items()}
+                if tu['name'] == 'point_to_ui' and inputs.get('target') == page:
+                    model_result = {'skipped': 'The user is already on this page. Answer their '
+                                               'question in plain text instead.'}
+                tool_result_blocks.append({'toolResult': {
+                    'toolUseId': tu['toolUseId'],
+                    'content': [{'json': model_result}],
+                }})
+        messages.append({'role': 'user', 'content': tool_result_blocks})
+
+        if request_state.get('confirm_block'):
+            break  # the block is the whole reply; nothing more to say or call
+        if repeated_call:
+            # Nudge toward a decisive final answer instead of looping again.
+            # toolConfig must stay present — the Converse API requires it
+            # whenever prior turns contain toolUse/toolResult blocks.
+            messages.append({'role': 'user', 'content': [
+                {'text': "You already have what you need from that tool. Answer now in "
+                          "plain text — don't call any more tools."},
+            ]})
+            resp2 = bedrock.converse(
+                modelId=model, system=[{'text': system}], messages=messages,
+                inferenceConfig=inference_config, toolConfig=tool_config,
+            )
+            if resp2.get('stopReason') != 'tool_use':
+                reply = _text_of(resp2['output']['message'])
+            break
+
+    if reply.strip().lower() in ('none', 'null'):
+        reply = ''  # Nova occasionally answers with the literal word
+    # No text means the user would get a canned "Done!" instead of an
+    # answer (seen live: a "how do I…" question answered with only a
+    # sidebar highlight). Ask once more for a plain-text answer — except
+    # after opening a scenario or the report, where the canned line is the
+    # answer, or when a confirmation block is the whole reply.
+    if not reply and not (fx.get('open_scenario_id') or fx.get('trigger_report')
+                          or request_state.get('confirm_block')):
+        try:
+            messages.append({'role': 'user', 'content': [
+                {'text': "Please answer my previous message in plain text now, without calling any tools."}]})
+            resp3 = bedrock.converse(
+                modelId=model, system=[{'text': system}], messages=messages,
+                inferenceConfig=inference_config, toolConfig=tool_config,
+            )
+            if resp3.get('stopReason') != 'tool_use':
+                reply = _text_of(resp3['output']['message'])
+        except Exception as exc:
+            print(f"CHAT_RETRY_FAILED: {exc}")
+    return reply
+
+
 def handler(event, context):
     # A direct async Lambda-to-Lambda invoke from scenarios-api's
     # approve_scenario() (InvocationType='Event', no requestContext at
@@ -2973,118 +3105,39 @@ def handler(event, context):
         claims = _claims(event)
         inference_config = {'maxTokens': toks, 'temperature': temp}
 
-        point_to = None
-        trigger_report = False
-        open_scenario_id = None
+        fx = {'point_to': None, 'trigger_report': False, 'open_scenario_id': None,
+              'chart': None, 'annotate': None, 'tool_results': {}}
         celebrate = False
-        chart = None
-        annotate = None
+        # What the Campaign manager agent needs to read campaign plans
+        # through the same API, as this same user (their own token).
+        rc = event.get('requestContext') or {}
+        headers = {k.lower(): v for k, v in (event.get('headers') or {}).items()}
+        request_state['api_base'] = f"https://{rc['domainName']}" if rc.get('domainName') else ''
+        request_state['auth'] = headers.get('authorization') or ''
+
+        agents_used = []
         reply = ''
-        tool_results = {}  # (name, sorted-inputs) already executed this request
-        # Bounded loop rather than a single follow-up call: Nova sometimes
-        # chains a second tool call (e.g. point_to_ui then run_scenario)
-        # before it's ready to produce the final text, so one fixed
-        # round-trip isn't always enough — and previously left `reply` empty
-        # when that happened, even though the request had actually succeeded.
-        # 6 iterations measured at ~1-2.5s each in practice — up to ~15s
-        # worst case, comfortably under this Lambda's 30s timeout.
-        for _ in range(6):
-            resp = bedrock.converse(
-                modelId=MODEL, system=[{'text': system}], messages=messages,
-                inferenceConfig=inference_config, toolConfig=TOOL_CONFIG,
-            )
-            output_message = resp['output']['message']
-
-            if resp.get('stopReason') != 'tool_use':
-                reply = _text_of(output_message)
-                break
-
-            messages.append(output_message)
-            tool_result_blocks = []
-            repeated_call = False
-            for block in output_message.get('content', []):
-                if 'toolUse' in block:
-                    tu = block['toolUse']
-                    inputs = tu.get('input') or {}
-                    if tu['name'] == 'point_to_ui':
-                        target = inputs.get('target')
-                        if target in NAV_TARGETS:
-                            point_to = target
-                    if tu['name'] == 'generate_report':
-                        trigger_report = True
-                    # Nova occasionally gets stuck re-issuing the exact same
-                    # tool call indefinitely (observed: point_to_ui with an
-                    # unchanged target, 8+ times in a row) — no fixed
-                    # iteration budget reliably bounds a genuine loop, so
-                    # detect the repeat directly instead.
-                    call_sig = (tu['name'], json.dumps(inputs, sort_keys=True))
-                    if call_sig in tool_results:
-                        repeated_call = True
-                        result = tool_results[call_sig]
-                    else:
-                        result = execute_tool(tu['name'], inputs, claims, request_state)
-                        tool_results[call_sig] = result
-                    if tu['name'] == 'open_scenario' and result.get('opened'):
-                        open_scenario_id = result['scenario_id']
-                    if tu['name'] == 'compare_skus' and result.get('a') and result.get('b'):
-                        chart = {
-                            'type': 'sku_compare',
-                            'a': {'sku': result['a']['sku'], 'series': result['a'].get('sparkline') or []},
-                            'b': {'sku': result['b']['sku'], 'series': result['b'].get('sparkline') or []},
-                        }
-                    if tu['name'] == 'get_forecast_range' and 'error' not in result:
-                        chart = {
-                            'type': 'range_trend',
-                            'series': result.get('series'),
-                            'weeks': result.get('weeks_matched') or [],
-                            'actual': result.get('weekly_actual') or [],
-                            'forecast': result.get('weekly_forecast') or [],
-                        }
-                    if tu['name'] == 'explain_forecast_day' and 'error' not in result:
-                        # None sku means the currently-selected series should
-                        # switch to the all-SKU aggregate — series is
-                        # 'all SKUs' in that case, a real SKU id otherwise.
-                        annotate = {
-                            'sku': result.get('series') if result.get('series') != 'all SKUs' else None,
-                            'week_of': result.get('week_of'),
-                            'label': _annotation_label(result),
-                        }
-                    model_result = result
-                    if tu['name'] == 'compare_skus':
-                        # The sparkline feeds the inline chart; the model was
-                        # pasting the raw number array into its reply.
-                        model_result = {k: ({kk: vv for kk, vv in v.items() if kk != 'sparkline'}
-                                            if isinstance(v, dict) else v) for k, v in result.items()}
-                    if tu['name'] == 'point_to_ui' and inputs.get('target') == page:
-                        model_result = {'skipped': 'The user is already on this page. Answer their '
-                                                   'question in plain text instead.'}
-                    tool_result_blocks.append({'toolResult': {
-                        'toolUseId': tu['toolUseId'],
-                        'content': [{'json': model_result}],
-                    }})
-            messages.append({'role': 'user', 'content': tool_result_blocks})
-
-            if request_state.get('confirm_block'):
-                break  # the block is the whole reply; nothing more to say or call
-            if repeated_call:
-                # Nudge toward a decisive final answer instead of looping
-                # again. toolConfig must stay present here — the Converse
-                # API requires it whenever prior turns contain toolUse/
-                # toolResult blocks — so this can't force tools off
-                # outright, only ask; if it still calls a tool, the loop's
-                # normal exit (falling through to the fallback text below)
-                # is the backstop.
-                messages.append({'role': 'user', 'content': [
-                    {'text': "You already have what you need from that tool. Answer now in "
-                              "plain text — don't call any more tools."},
-                ]})
-                resp2 = bedrock.converse(
-                    modelId=MODEL, system=[{'text': system}], messages=messages,
-                    inferenceConfig=inference_config, toolConfig=TOOL_CONFIG,
-                )
-                if resp2.get('stopReason') != 'tool_use':
-                    reply = _text_of(resp2['output']['message'])
-                break
+        ran_multi = False
+        if agents.enabled():
+            try:
+                reply, agents_used = agents.run(message, history, system, claims, request_state,
+                                                page, fx, inference_config)
+                ran_multi = True
+            except Exception as exc:
+                # Fall back to the single agent only when nothing has been
+                # changed yet, so a retry can never repeat an action.
+                print(f"MULTI_AGENT_FALLBACK: {exc!r}")
+                if (request_state.get('confirm_block') or request_state.get('schemes_changed')
+                        or request_state.get('scenarios_changed')):
+                    raise
+                fx = {'point_to': None, 'trigger_report': False, 'open_scenario_id': None,
+                      'chart': None, 'annotate': None, 'tool_results': {}}
+        if not ran_multi:
+            reply = _agent_loop(system, messages, TOOL_CONFIG, claims, request_state, page, fx,
+                                inference_config)
+            agents_used = []
+        point_to, trigger_report = fx['point_to'], fx['trigger_report']
+        open_scenario_id, chart, annotate = fx['open_scenario_id'], fx['chart'], fx['annotate']
 
         # A more specific action already shown/navigated directly beats a
         # mere nav highlight — suppress point_to_ui's effect whenever one of
@@ -3106,25 +3159,8 @@ def handler(event, context):
         elif _read_confirm_block(reply):
             reply = 'Nothing has been done. What would you like me to do?'  # only code may write a block
 
-        # No text means the user would get a canned "Done!" / "I've
-        # highlighted it" instead of an answer (seen live: a "how do I…"
-        # question answered with only a sidebar highlight). Ask once more
-        # for a plain-text answer before falling back — except after opening
-        # a scenario or the report, where the canned line is the answer.
         if not reply and not (open_scenario_id or trigger_report):
-            try:
-                messages.append({'role': 'user', 'content': [
-                    {'text': "Please answer my previous message in plain text now, without calling any tools."}]})
-                resp3 = bedrock.converse(
-                    modelId=MODEL, system=[{'text': system}], messages=messages,
-                    inferenceConfig=inference_config, toolConfig=TOOL_CONFIG,
-                )
-                if resp3.get('stopReason') != 'tool_use':
-                    reply = _text_of(resp3['output']['message'])
-            except Exception as exc:
-                print(f"CHAT_RETRY_FAILED: {exc}")
-            if not reply:
-                reply = "Sorry — I couldn't put an answer together for that. Could you rephrase it?"
+            reply = "Sorry — I couldn't put an answer together for that. Could you rephrase it?"
 
         if not reply:
             reply = ("I've opened it for you." if open_scenario_id
@@ -3139,7 +3175,8 @@ def handler(event, context):
             'body':       json.dumps({'reply': reply, 'point_to': point_to, 'generate_report': trigger_report,
                                        'open_scenario_id': open_scenario_id, 'celebrate': celebrate, 'chart': chart,
                                        'annotate': annotate, 'schemes_changed': bool(request_state.get('schemes_changed')),
-                                       'scenarios_changed': bool(request_state.get('scenarios_changed'))}),
+                                       'scenarios_changed': bool(request_state.get('scenarios_changed')),
+                                       'agents': agents_used}),
         }
 
     except Exception as exc:

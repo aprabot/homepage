@@ -15,6 +15,7 @@ mkdir -p ./pkg
 pip3 install --python-version 3.12 --only-binary=:all: --target ./pkg --no-deps jpholiday
 find ./pkg -name "__pycache__" -type d -exec rm -rf {} +   # strip local bytecode cache before zipping
 cp handler.py ./pkg/handler.py
+cp agents.py ./pkg/agents.py                                 # Lyra's multi-agent layer
 cp forecasting_knowledge.md ./pkg/forecasting_knowledge.md   # load_forecasting_knowledge()'s fallback
 cd pkg && zip -rq ../chat-api.zip .
 
@@ -24,7 +25,9 @@ aws lambda update-function-code --function-name aprabot-chat-api \
 ```
 
 Env vars: `BUCKET_NAME`, `FORECAST_KEY`, `WEATHER_KEY` (default `raw/weather.tsv`), `MODEL_ID`,
-`BEDROCK_REGION`, `SCENARIOS_API_FUNCTION`, `KNOWLEDGE_KEY`, `KNOWLEDGE_INDEX_KEY`, `EMBED_MODEL_ID`.
+`BEDROCK_REGION`, `SCENARIOS_API_FUNCTION`, `KNOWLEDGE_KEY`, `KNOWLEDGE_INDEX_KEY`, `EMBED_MODEL_ID`,
+`LYRA_MULTI_AGENT` (default `on`; `off` goes back to the single agent), `MODEL_ID_<AGENT>` (optional
+per-agent model, e.g. `MODEL_ID_ORCHESTRATOR`; defaults to `MODEL_ID`).
 
 ## Knowledge base RAG (2026-09-04)
 
@@ -62,3 +65,31 @@ elsewhere in this same file) is all that's needed — no ListBucket required for
 written into the prompt text itself (not just the `{data}` placeholder) must be escaped as `{{`
 / `}}`, or `.format()` raises `KeyError` at request time, not at deploy time. Test locally with
 `SYSTEM_TMPL.format(data='TEST')` before deploying after editing the prompt.
+
+
+## Multi-agent Lyra (2026-12-04)
+
+`agents.py` runs each chat message through a team of eight agents in three groups. The user still
+sees one assistant; the reply's `agents` field lists who worked on it, and the chat shows that line.
+
+| Group | Agent | What it is |
+|---|---|---|
+| Front-desk | Orchestrator | Model call that routes the message to one or two specialists, then merges their answers |
+| Front-desk | Helper | Specialist: how-to, navigation, report, knowledge base |
+| Business | Insights | Specialist: forecast, SKU, pin-code, stock and anomaly questions |
+| Business | Forecast planner | Specialist: scenario runs, comparisons, validations, approvals |
+| Business | Marketing | Specialist: discount schemes |
+| Business | Campaign manager | Specialist: campaign plans (read only) against forecast and stock |
+| Data | Query execution | Code: every read tool runs through `query_execution()` |
+| Data | Data sanity | Code: `data_sanity()` checks each read result (missing or negative values, empty matches, stale actuals) and adds `data_checks` |
+
+- Each specialist is the same Converse tool loop as before (`handler._agent_loop`) with its own
+  tool subset and role text appended to `SYSTEM_TMPL`. Tools that change things keep their existing
+  gates in `execute_tool` (confirmation blocks, one run per message).
+- Routing: one Converse call with examples, falling back to keywords if the JSON can't be read.
+- Two specialists: the second sees the first's answer; a final Converse call merges both. The
+  second is skipped once 14 s have passed (30 s Lambda timeout).
+- `list_campaign_plans` calls `GET /amplify-campaigns?view=plans` on the same API with the caller's
+  own `Authorization` header, so no new IAM permission is needed. The Campaign manager gets the plans
+  fetched up front.
+- If the team raises an error before anything was changed, the handler falls back to the single agent.

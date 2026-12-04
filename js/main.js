@@ -1374,10 +1374,15 @@
       const stillActive = askedTab.id===cbActiveTabId;
       if(stillActive){ typ.remove(); if(cbOrbEl) cbOrbEl.classList.remove('cb-thinking'); }
       const reply=d.reply||'Sorry, something went wrong — please try again.';
+      // Which of Lyra's agents worked on this reply (multi-agent chat).
+      const team=(Array.isArray(d.agents)&&d.agents.length>1)
+        ? '<div class="cb-agents" title="Lyra agents that worked on this reply">'
+          + d.agents.map(function(a){return String(a).replace(/ agent$/,'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}).join(' → ')
+          + '</div>' : '';
       if(stillActive){
-        cbLog(cbMd(reply),'bot',d.chart);
+        cbLog(cbMd(reply)+team,'bot',d.chart);
       } else {
-        askedTab.log.push({html:cbMd(reply), who:'bot', chart:d.chart||null});
+        askedTab.log.push({html:cbMd(reply)+team, who:'bot', chart:d.chart||null});
       }
       askedTab.history.push({role:'assistant',content:reply});
       if(d.schemes_changed && window.loadDiscountSchemes) window.loadDiscountSchemes();
