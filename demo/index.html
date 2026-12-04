@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APRABot Demo — Forecasting and Ads in 60 seconds</title>
+<meta name="description" content="Watch APRABot turn sales data into a SKU-by-pin-code forecast, test what-ifs, catch stock-outs early, launch Google Ads for slow sellers, and answer questions with Lyra.">
+<link rel="canonical" href="https://aprabot.com/demo/">
+<meta property="og:title" content="APRABot Demo — Forecasting and Ads in 60 seconds">
+<meta property="og:description" content="From sales data to forecast, what-ifs, stock-out alerts and Google Ads, in one minute.">
+<meta property="og:url" content="https://aprabot.com/demo/">
+<meta property="og:site_name" content="APRABot">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://aprabot.com/images/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* APRABot brand: ink + signal lime. One stage: caption on the left, a mock dashboard on the right. */
+:root{
+  --ink:#0A0E15;--ink-2:#0E141E;--ink-3:#131B27;--ink-4:#1A2433;
+  --line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.14);
+  --signal:#C8F24E;--signal-soft:rgba(200,242,78,.14);--mint:#54E6C4;--amber:#FFB547;--red:#FF6B6B;--violet:#A78BFA;
+  --text:#EAF0F6;--muted:#8694A6;--muted-2:#5C6878;
+  --display:"Bricolage Grotesque",Georgia,serif;--body:"Hanken Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--text);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1240px;margin:0 auto;padding:20px max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+.logo{font:800 22px var(--display);letter-spacing:-.02em;text-decoration:none}.logo b{color:var(--signal);font-weight:800}
+.top nav{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:10px 18px;font:600 14px var(--body);text-decoration:none;border:1px solid var(--line-2);background:transparent;color:var(--text);cursor:pointer}
+.btn:hover{border-color:var(--signal)}
+.btn-pri{background:var(--signal);color:#0A0E15;border-color:var(--signal)}
+.btn-pri:hover{filter:brightness(1.06)}
+.btn:focus-visible,.chip:focus-visible,.ctl:focus-visible{outline:2px solid var(--signal);outline-offset:3px}
+
+.hero{max-width:1240px;margin:0 auto;padding:34px max(20px,env(safe-area-inset-right)) 8px max(20px,env(safe-area-inset-left))}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--signal);margin:0 0 10px}
+h1{font:700 clamp(30px,4.4vw,52px)/1.05 var(--display);letter-spacing:-.025em;margin:0;text-wrap:balance;max-width:20ch}
+.lede{color:var(--muted);max-width:62ch;margin:12px 0 0}
+
+.stage{max-width:1240px;margin:26px auto 0;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;align-items:center}
+.cap{min-height:220px}
+.cap .n{font:500 12px var(--mono);color:var(--muted);letter-spacing:.1em}
+.cap h2{font:700 30px/1.1 var(--display);letter-spacing:-.02em;margin:8px 0 10px;text-wrap:balance}
+.cap p{color:var(--muted);margin:0}
+.cap .pts{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px}
+.cap .pts li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.cap .pts li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--signal);margin-top:9px}
+.cap-in{animation:capin .5s ease both}
+@keyframes capin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* app window */
+.win{position:relative;border:1px solid var(--line-2);border-radius:16px;background:var(--ink-2);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(200,242,78,.04);aspect-ratio:16/10.4;min-width:0}
+.bar{height:34px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--ink-3)}
+.bar i{width:10px;height:10px;border-radius:50%;background:#2A3546}
+.bar .url{margin-left:14px;font:12px var(--mono);color:var(--muted);background:var(--ink-2);border:1px solid var(--line);border-radius:7px;padding:3px 12px}
+.app{position:absolute;inset:34px 0 0 0;display:grid;grid-template-columns:168px minmax(0,1fr)}
+.side{border-right:1px solid var(--line);padding:14px 10px;display:grid;align-content:start;gap:3px;background:var(--ink-2)}
+.side .lg{font:800 17px var(--display);padding:2px 8px 12px}.side .lg b{color:var(--signal)}
+.side .it{font:500 12.5px var(--body);color:var(--muted);padding:7px 9px;border-radius:8px;display:flex;gap:8px;align-items:center;transition:background .3s,color .3s}
+.side .it span{width:6px;height:6px;border-radius:2px;background:var(--muted-2)}
+.side .it.on{background:var(--signal-soft);color:var(--text)}
+.side .it.on span{background:var(--signal)}
+.side .sec{font:500 10px var(--mono);letter-spacing:.12em;color:var(--muted-2);padding:10px 9px 4px}
+.main{position:relative;overflow:hidden}
+.scene{position:absolute;inset:0;padding:20px 22px;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.scene.on{opacity:1;visibility:visible;transition:opacity .45s ease}
+.sh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.sh h3{font:700 19px var(--display);margin:0;letter-spacing:-.01em}
+.tag{font:500 10.5px var(--mono);color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.card{background:var(--ink-3);border:1px solid var(--line);border-radius:12px;padding:14px}
+.k{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.v{font:700 24px var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pop{opacity:0;transform:translateY(10px) scale(.98);transition:opacity .45s ease,transform .45s ease}
+.pop.in{opacity:1;transform:none}
+
+/* scene 1 */
+.srcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.src{display:grid;gap:6px}
+.src .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font:700 15px var(--display);background:var(--ink-4)}
+.src .st{font:500 12px var(--mono);color:var(--muted)}
+.src.ok .st{color:var(--signal)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.train{margin-top:12px}
+.track{height:8px;border-radius:99px;background:var(--ink-4);overflow:hidden;margin-top:10px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--signal));border-radius:99px;transition:width 2.6s cubic-bezier(.4,0,.2,1)}
+
+/* charts */
+.chart{width:100%;height:auto;display:block}
+.ln{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.draw{stroke-dasharray:1;stroke-dashoffset:1}
+.draw.go{transition:stroke-dashoffset 2.2s ease;stroke-dashoffset:0}
+.fade{opacity:0;transition:opacity .8s ease}.fade.go{opacity:1}
+.grid line{stroke:rgba(255,255,255,.06)}
+.axis{font:10px var(--mono);fill:var(--muted-2)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.kpis .card{padding:10px 12px}
+.kpis .v{font-size:20px}
+.up{color:var(--signal)}.down{color:var(--red)}
+
+/* scene 3 */
+.sc{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px}
+.lever{display:grid;gap:12px;align-content:start}
+.sl{height:6px;border-radius:9px;background:var(--ink-4);position:relative;margin:10px 0 4px}
+.sl .knob{position:absolute;top:50%;left:50%;width:16px;height:16px;border-radius:50%;background:var(--signal);transform:translate(-50%,-50%);transition:left 1.6s cubic-bezier(.4,0,.2,1);box-shadow:0 0 0 4px rgba(200,242,78,.2)}
+.sl .tick{position:absolute;top:-4px;left:50%;width:1px;height:14px;background:var(--line-2)}
+.delta{font:700 26px var(--display);color:var(--signal)}
+
+/* scene 4 */
+.risk{display:grid;gap:12px}
+.cover{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:10px}
+.cover i{height:26px;border-radius:5px;background:var(--ink-4);transition:background .3s}
+.cover i.h{background:var(--mint)}.cover i.l{background:var(--amber)}.cover i.x{background:rgba(255,107,107,.18);outline:1px dashed rgba(255,107,107,.5)}
+.wk{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;font:9.5px var(--mono);color:var(--muted-2);margin-top:4px}
+.warn{display:flex;gap:10px;align-items:center;border:1px solid rgba(255,181,71,.35);background:rgba(255,181,71,.07);border-radius:12px;padding:12px 14px}
+.warn b{color:var(--amber)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+
+/* scene 5 */
+.ads{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px}
+.gad{background:#fff;color:#202124;border-radius:12px;padding:14px 16px;font-family:Arial,Helvetica,sans-serif}
+.gad .sp{font-size:11px;color:#202124}.gad .sp b{font-weight:700}
+.gad .url{font-size:11.5px;color:#4d5156;margin:2px 0 4px}
+.gad .hl{font-size:16px;color:#1a0dab;line-height:1.3;min-height:42px}
+.gad .ds{font-size:12px;color:#4d5156;margin-top:4px;min-height:32px}
+.caret::after{content:"";display:inline-block;width:1px;height:1em;background:currentColor;margin-left:1px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kw span{font:500 11px var(--mono);border:1px solid var(--line-2);border-radius:999px;padding:3px 9px;color:var(--muted)}
+.launch{margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fakebtn{font:700 12.5px var(--body);background:var(--signal);color:#0A0E15;border-radius:9px;padding:9px 14px;transition:transform .15s}
+.fakebtn.press{transform:scale(.94)}
+.live{font:600 12px var(--mono);color:var(--signal);display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .4s}
+.live.in{opacity:1}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 0 rgba(200,242,78,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(200,242,78,0)}100%{box-shadow:0 0 0 0 rgba(200,242,78,0)}}
+.cursor{position:absolute;width:18px;height:18px;pointer-events:none;opacity:0;transition:left 1s cubic-bezier(.4,0,.2,1),top 1s cubic-bezier(.4,0,.2,1),opacity .3s;z-index:5}
+.cursor svg{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+
+/* scene 6 */
+.chat{display:grid;gap:10px;max-width:560px}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:13.5px;line-height:1.5}
+.msg.u{justify-self:end;background:var(--signal);color:#0A0E15;font-weight:500;border-bottom-right-radius:4px}
+.msg.b{background:var(--ink-3);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.b .ag{margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font:11px var(--mono);color:var(--muted)}
+.typing{display:inline-flex;gap:4px;padding:12px 14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:ty 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes ty{40%{transform:translateY(-4px);opacity:1}0%,80%,100%{opacity:.4}}
+.input{display:flex;gap:8px;align-items:center;border:1px solid var(--line-2);border-radius:12px;padding:9px 12px;font-size:13px;color:var(--muted);margin-top:4px}
+
+/* scene 7 */
+.end{display:grid;place-items:center;text-align:center;height:100%;gap:14px;align-content:center}
+.flow{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font:700 22px var(--display)}
+.flow span{padding:8px 16px;border-radius:12px;background:var(--ink-3);border:1px solid var(--line)}
+.flow em{color:var(--muted-2);font-style:normal}
+
+/* controls */
+.ctrls{max-width:1240px;margin:18px auto 0;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ctl{width:42px;height:42px;border-radius:50%;border:1px solid var(--line-2);background:var(--ink-3);color:var(--text);display:grid;place-items:center;cursor:pointer;flex:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
+.chip{position:relative;overflow:hidden;font:600 12.5px var(--body);color:var(--muted);background:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.chip.on{color:var(--text);border-color:var(--line-2)}
+.chip .pg{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--signal)}
+.chip.done .pg{width:100%}
+.note{max-width:1240px;margin:14px auto 0;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));font:12px var(--mono);color:var(--muted-2)}
+
+.foot{max-width:1240px;margin:56px auto 0;padding:28px max(20px,env(safe-area-inset-right)) 48px max(20px,env(safe-area-inset-left));border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+.foot h2{font:700 26px var(--display);margin:0;letter-spacing:-.02em}
+.foot p{color:var(--muted);margin:4px 0 0}
+
+@media (max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.cap{min-height:0}}
+@media (max-width:640px){.app{grid-template-columns:minmax(0,1fr)}.side{display:none}.win{aspect-ratio:auto;height:520px}.sc,.ads{grid-template-columns:minmax(0,1fr)}.srcs,.stats,.kpis{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bar .url{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/">APRA<b>Bot</b></a>
+  <nav><a class="btn" href="/dashboard/">Open dashboard</a><a class="btn btn-pri" href="/#demo">Book a demo</a></nav>
+</header>
+
+<section class="hero">
+  <p class="eyebrow">Product demo · 60 seconds</p>
+  <h1>From sales data to forecast, plan and ads in one place</h1>
+  <p class="lede">Watch APRABot forecast every SKU by pin code, test a price change, warn you before stock runs out, launch a Google Ads campaign for a slow seller, and answer questions in plain English.</p>
+</section>
+
+<main class="stage">
+  <div class="cap" id="cap" aria-live="polite"></div>
+
+  <div class="win" aria-label="Animated APRABot dashboard">
+    <div class="bar"><i></i><i></i><i></i><span class="url">aprabot.com/dashboard</span></div>
+    <div class="app">
+      <aside class="side" aria-hidden="true">
+        <div class="lg">APRA<b>Bot</b></div>
+        <div class="it" data-nav="0"><span></span>Getting started</div>
+        <div class="sec">FORECAST</div>
+        <div class="it" data-nav="1"><span></span>Forecasts</div>
+        <div class="it" data-nav="2"><span></span>Scenarios</div>
+        <div class="it" data-nav="3"><span></span>AI Insights</div>
+        <div class="sec">ADS</div>
+        <div class="it" data-nav="4"><span></span>Campaigns</div>
+        <div class="sec">ASSISTANT</div>
+        <div class="it" data-nav="5"><span></span>Ask Lyra</div>
+      </aside>
+      <div class="main" id="main">
+        <svg class="cursor" id="cursor" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 1 L2 15 L6 11.5 L9 17 L11.5 16 L8.6 10.6 L14 10.4 Z" fill="#fff" stroke="#0A0E15" stroke-width="1.2"/></svg>
+
+        <!-- 1 connect -->
+        <section class="scene" data-s="0">
+          <div class="sh"><h3>Connect your data</h3><span class="tag">Sample data</span></div>
+          <div class="srcs">
+            <div class="card src pop" data-src><div class="ic" style="color:#95BF47">S</div><b>Shopify store</b><span class="st">Connecting…</span></div>
+            <div class="card src pop" data-src><div class="ic" style="color:var(--mint)">⇪</div><b>Sales history</b><span class="st">Uploading…</span></div>
+            <div class="card src pop" data-src><div class="ic" style="color:var(--amber)">▦</div><b>Stock file</b><span class="st">Uploading…</span></div>
+          </div>
+          <div class="stats">
+            <div class="card pop" data-stat><div class="k">SKUs</div><div class="v" data-count="12">0</div></div>
+            <div class="card pop" data-stat><div class="k">Pin codes</div><div class="v" data-count="6">0</div></div>
+            <div class="card pop" data-stat><div class="k">Weeks of history</div><div class="v" data-count="104">0</div></div>
+          </div>
+          <div class="card train pop" data-train><div class="k">Training forecast model</div><div class="track"><div class="fill" id="fill1"></div></div></div>
+        </section>
+
+        <!-- 2 forecast -->
+        <section class="scene" data-s="1">
+          <div class="sh"><h3>Forecast · all SKUs</h3><span class="tag">Weekly units · sample data</span></div>
+          <div class="card" style="padding:10px 12px 4px">
+            <svg class="chart" viewBox="0 0 600 210" aria-hidden="true">
+              <g class="grid"><line x1="30" y1="30" x2="590" y2="30"/><line x1="30" y1="80" x2="590" y2="80"/><line x1="30" y1="130" x2="590" y2="130"/><line x1="30" y1="180" x2="590" y2="180"/></g>
+              <text class="axis" x="0" y="34">8k</text><text class="axis" x="0" y="84">6k</text><text class="axis" x="0" y="134">4k</text><text class="axis" x="0" y="184">2k</text>
+              <line x1="360" y1="20" x2="360" y2="190" stroke="rgba(255,255,255,.18)" stroke-dasharray="3 4"/>
+              <text class="axis" x="366" y="24">today</text>
+              <path class="fade" id="band" d="M360 92 L380 86 L400 90 L420 80 L440 76 L460 82 L480 70 L500 74 L520 66 L540 72 L560 60 L580 64 L580 112 L560 108 L540 118 L520 112 L500 120 L480 116 L460 128 L440 122 L420 126 L400 136 L380 132 L360 108 Z" fill="rgba(200,242,78,.12)"/>
+              <path class="ln draw" id="act" pathLength="1" stroke="#54E6C4" stroke-width="2.4" d="M30 150 L50 142 L70 146 L90 132 L110 138 L130 122 L150 128 L170 116 L190 124 L210 108 L230 114 L250 96 L270 104 L290 92 L310 110 L330 98 L350 102 L360 100"/>
+              <path class="ln draw" id="fc" pathLength="1" stroke="#C8F24E" stroke-width="2.4" d="M360 100 L380 109 L400 113 L420 103 L440 99 L460 105 L480 93 L500 97 L520 89 L540 95 L560 84 L580 88"/>
+            </svg>
+          </div>
+          <div class="kpis">
+            <div class="card pop" data-kpi><div class="k">Forecast accuracy</div><div class="v">92.7%</div></div>
+            <div class="card pop" data-kpi><div class="k">Next 12 weeks</div><div class="v">66.5k <small style="font-size:12px;color:var(--muted)">units</small></div></div>
+            <div class="card pop" data-kpi><div class="k">Busiest week</div><div class="v">Dec 28</div></div>
+          </div>
+        </section>
+
+        <!-- 3 scenario -->
+        <section class="scene" data-s="2">
+          <div class="sh"><h3>What-if: price change</h3><span class="tag">Scenario · sample data</span></div>
+          <div class="sc">
+            <div class="lever">
+              <div class="card"><div class="k">Price</div><div class="sl"><span class="tick"></span><span class="knob" id="knob"></span></div><div style="display:flex;justify-content:space-between;font:11px var(--mono);color:var(--muted-2)"><span>−20%</span><span id="pval" style="color:var(--signal)">0%</span><span>+20%</span></div></div>
+              <div class="card pop" id="dcard"><div class="k">Units, next 12 weeks</div><div class="delta">+8.4%</div><div style="font-size:12px;color:var(--muted)">vs the approved plan</div></div>
+              <div class="card pop" id="acard" style="font-size:12.5px;color:var(--muted)">Approving it asks you first.</div>
+            </div>
+            <div class="card" style="padding:10px 12px 4px">
+              <svg class="chart" viewBox="0 0 420 220" aria-hidden="true">
+                <g class="grid"><line x1="0" y1="40" x2="420" y2="40"/><line x1="0" y1="100" x2="420" y2="100"/><line x1="0" y1="160" x2="420" y2="160"/></g>
+                <path class="ln" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="4 5" d="M10 150 L50 142 L90 146 L130 132 L170 138 L210 124 L250 128 L290 118 L330 124 L370 110 L410 116"/>
+                <path class="ln draw" id="scn" pathLength="1" stroke="#C8F24E" stroke-width="2.6" d="M10 150 L50 134 L90 134 L130 116 L170 120 L210 104 L250 106 L290 94 L330 98 L370 84 L410 88"/>
+                <text class="axis" x="12" y="200">approved plan - - -</text><text class="axis" x="200" y="200" fill="#C8F24E">price −10% ───</text>
+              </svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 insights -->
+        <section class="scene" data-s="3">
+          <div class="sh"><h3>AI Insights · stock-out risk</h3><span class="tag">Sample data</span></div>
+          <div class="risk">
+            <div class="card pop" data-r>
+              <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline"><b>SKU-001 · Running shoe</b><span class="k" style="color:var(--red)">runs out ~ Dec 14</span></div>
+              <div class="cover" id="cover"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="wk"><span>Nov 30</span><span>Dec 7</span><span>Dec 14</span><span>Dec 21</span><span>Dec 28</span><span>Jan 4</span><span>Jan 11</span><span>Jan 18</span></div>
+              <div style="font-size:12px;color:var(--muted);margin-top:8px">On hand + in transit + open orders, used up week by week against the forecast.</div>
+            </div>
+            <div class="warn pop" data-r><span class="dot" style="background:var(--amber)"></span><div><b>Campaign check-up:</b> NEW-001 runs Dec 29–30, after stock runs out. Reorder or move the dates.</div></div>
+            <div class="card pop" data-r style="display:flex;gap:10px;align-items:center"><span class="dot" style="background:var(--signal)"></span><div style="font-size:13.5px"><b>SKU-007</b> has 9 weeks of stock and demand 12% below last year. <span style="color:var(--signal)">Good candidate for a demand boost →</span></div></div>
+          </div>
+        </section>
+
+        <!-- 5 ads -->
+        <section class="scene" data-s="4">
+          <div class="sh"><h3>Demand boost · SKU-007</h3><span class="tag">Google Ads test account · sample</span></div>
+          <div class="ads">
+            <div class="card">
+              <div class="k">Suggested campaign</div>
+              <div style="display:grid;gap:6px;margin-top:8px;font-size:13px">
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Code</span><b style="font-family:var(--mono);font-size:12px">BOOST-SKU007</b></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Platform</span><b>Google Search</b></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Pin codes</span><b>Mumbai, Pune</b></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Daily budget</span><b id="budget">—</b></div>
+              </div>
+              <div class="kw" id="kw"></div>
+              <div class="launch"><span class="fakebtn" id="lbtn">Commit &amp; launch to Google</span><span class="live" id="live"><i></i>Live on Google Ads</span></div>
+            </div>
+            <div style="display:grid;gap:8px;align-content:start">
+              <div class="k">Ad preview · written for you</div>
+              <div class="gad">
+                <div class="sp"><b>Sponsored</b></div>
+                <div class="url">aprabot-demo-store.com › trail-runner</div>
+                <div class="hl" id="hl"></div>
+                <div class="ds" id="ds"></div>
+              </div>
+              <div style="font-size:12px;color:var(--muted)">No price or speed claims; it only says what stock supports.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6 lyra -->
+        <section class="scene" data-s="5">
+          <div class="sh"><h3>Ask Lyra</h3><span class="tag">AI analyst · sample data</span></div>
+          <div class="chat" id="chat"></div>
+        </section>
+
+        <!-- 7 end -->
+        <section class="scene" data-s="6">
+          <div class="end">
+            <div class="flow"><span>Forecast</span><em>→</em><span>Plan</span><em>→</em><span>Act</span></div>
+            <p style="color:var(--muted);max-width:46ch;margin:0">One forecast drives your plan, your stock and your ads, with an AI analyst on hand to explain every number.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><a class="btn btn-pri" href="/#demo">Book a demo</a><a class="btn" href="/dashboard/">Open dashboard</a></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="ctrls">
+  <button class="ctl" id="pp" type="button" aria-label="Pause"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect id="ppA" x="2" y="1" width="3.5" height="12" fill="currentColor"/><rect id="ppB" x="8.5" y="1" width="3.5" height="12" fill="currentColor"/><path id="ppP" d="M3 1 L13 7 L3 13 Z" fill="currentColor" style="display:none"/></svg></button>
+  <div class="chips" id="chips"></div>
+</div>
+<p class="note">All figures in this demo are sample data. Google Ads campaigns launch to a test account until you connect your own.</p>
+
+<section class="foot">
+  <div><h2>See it on your own data</h2><p>We’ll load your sales history and show your forecast in the first call.</p></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-pri" href="/#demo">Book a demo</a><a class="btn" href="mailto:contact@aprabot.com">contact@aprabot.com</a></div>
+</section>
+
+<script>
+(function(){
+  var SCENES=[
+    {nav:0,dur:8200,t:'Connect your data',p:'Plug in Shopify, or upload sales history and stock. APRABot checks every file and starts learning your demand.',pts:['Shopify, CSV or Excel','Every SKU, every pin code','Holidays and weather built in']},
+    {nav:1,dur:9000,t:'Forecast every SKU by pin code',p:'A weekly forecast for every product and location, tested against past weeks so you know how far to trust it.',pts:['Accuracy measured on real history','12 weeks to a year ahead','Compared with last year']},
+    {nav:2,dur:8500,t:'Test a what-if before you commit',p:'Change price, spend or promotions and see the new forecast next to the approved plan.',pts:['Price, spend and discount levers','Side-by-side with the live plan','Nothing changes until you approve']},
+    {nav:3,dur:9000,t:'Catch stock-outs early',p:'AI Insights works out how long stock lasts against the forecast and flags campaigns that would advertise products you can’t ship.',pts:['Weeks of cover per SKU','Campaign check-up','Slow sellers worth a boost']},
+    {nav:4,dur:11000,t:'Boost demand with Google Ads',p:'For a slow seller with plenty of stock, APRABot drafts the campaign, keywords and ad copy. You review and launch it.',pts:['Ad text written from your stock and catalog','Targets the pin codes that have stock','Launches in one click']},
+    {nav:5,dur:10500,t:'Ask Lyra anything',p:'Lyra, the AI analyst, answers in plain English. A team of agents fetches and checks every number first.',pts:['Answers from your own data','Every number checked before use','Asks before changing anything']},
+    {nav:-1,dur:7000,t:'Forecast, plan, act',p:'Everything above runs on one forecast that you approve.',pts:['Book a 30-minute demo','See your own data in the first call']}
+  ];
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cur=-1,timers=[],playing=true,start=0,remaining=0,advanceT=null;
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  function later(fn,ms){var t=setTimeout(fn,reduce?Math.min(ms,60):ms);timers.push(t);return t;}
+  function clearT(){timers.forEach(clearTimeout);timers=[];}
+  var chips=$('#chips');
+  SCENES.forEach(function(s,i){var b=document.createElement('button');b.type='button';b.className='chip';b.innerHTML=(i+1)+'. '+['Data','Forecast','What-if','Insights','Ads','Lyra','Wrap-up'][i]+'<span class="pg"></span>';b.addEventListener('click',function(){go(i,true);});chips.appendChild(b);});
+  function caption(s,i){var c=$('#cap');c.innerHTML='<div class="cap-in"><div class="n">'+String(i+1).padStart(2,'0')+' / '+String(SCENES.length).padStart(2,'0')+'</div><h2></h2><p></p><ul class="pts"></ul></div>';c.querySelector('h2').textContent=s.t;c.querySelector('p').textContent=s.p;var ul=c.querySelector('ul');s.pts.forEach(function(x){var li=document.createElement('li');li.textContent=x;ul.appendChild(li);});}
+  function reset(sc){$$('.pop',sc).forEach(function(e){e.classList.remove('in');});$$('.draw,.fade',sc).forEach(function(e){e.classList.remove('go');});}
+  function count(el){var n=+el.dataset.count,t0=null;function f(ts){if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/1100);el.textContent=Math.round(n*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f);}requestAnimationFrame(f);}
+  function type(el,text,speed,done){el.textContent='';el.classList.add('caret');var i=0;(function step(){if(i>text.length){el.classList.remove('caret');done&&done();return;}el.textContent=text.slice(0,i++);later(step,speed);})();}
+  function cursorTo(target,ms,cb){var c=$('#cursor'),m=$('#main').getBoundingClientRect(),r=target.getBoundingClientRect();c.style.opacity=1;c.style.left=(r.left-m.left+r.width*0.55)+'px';c.style.top=(r.top-m.top+r.height*0.55)+'px';later(cb,ms);}
+  var RUN=[
+    function(sc){ // data
+      var srcs=$$('[data-src]',sc);srcs.forEach(function(e,i){e.classList.remove('ok');$('.st',e).textContent=i?'Uploading…':'Connecting…';later(function(){e.classList.add('in');},200+i*350);later(function(){e.classList.add('ok');$('.st',e).textContent=['✓ Connected','✓ 2 years loaded','✓ Checked'][i];},1300+i*450);});
+      $$('[data-stat]',sc).forEach(function(e,i){$('.v',e).textContent='0';later(function(){e.classList.add('in');count($('.v',e));},2600+i*200);});
+      var f=$('#fill1');f.style.transition='none';f.style.width='0';later(function(){$('[data-train]',sc).classList.add('in');f.style.transition='';},3600);later(function(){f.style.width='100%';},3800);
+    },
+    function(sc){ later(function(){$('#act').classList.add('go');},300);later(function(){$('#fc').classList.add('go');$('#band').classList.add('go');},2500);$$('[data-kpi]',sc).forEach(function(e,i){later(function(){e.classList.add('in');},4400+i*350);}); },
+    function(sc){ var k=$('#knob'),v=$('#pval');k.style.transition='none';k.style.left='50%';v.textContent='0%';
+      later(function(){k.style.transition='';k.style.left='25%';var n=0;(function tick(){if(n>10)return;v.textContent=(n?'−':'')+n+'%';n++;later(tick,140);})();},700);
+      later(function(){$('#scn').classList.add('go');},2300);later(function(){$('#dcard').classList.add('in');},4200);later(function(){$('#acard').classList.add('in');},5200); },
+    function(sc){ var c=$$('#cover i');c.forEach(function(e){e.className='';});
+      later(function(){$$('[data-r]',sc)[0].classList.add('in');},200);
+      var cls=['h','h','l','x','x','x','x','x'];cls.forEach(function(k,i){later(function(){c[i].className=k;},900+i*230);});
+      later(function(){$$('[data-r]',sc)[1].classList.add('in');},3300);later(function(){$$('[data-r]',sc)[2].classList.add('in');},5000); },
+    function(sc){ var hl=$('#hl'),ds=$('#ds'),kw=$('#kw'),live=$('#live'),b=$('#lbtn');hl.textContent='';ds.textContent='';kw.innerHTML='';live.classList.remove('in');$('#budget').textContent='—';
+      later(function(){type(hl,'Trail Runner | In Stock & Ready To Ship',38,function(){type(ds,'Shop the Trail Runner online. Plenty in stock and ready to ship from Mumbai.',18);});},500);
+      ['trail runner','buy trail runner','trail runner online','trail runner mumbai','trail runner near me'].forEach(function(w,i){later(function(){var s=document.createElement('span');s.textContent=w;kw.appendChild(s);},3600+i*260);});
+      later(function(){$('#budget').textContent='₹1,500 / day';},5200);
+      later(function(){cursorTo(b,1000,function(){b.classList.add('press');later(function(){b.classList.remove('press');live.classList.add('in');$('#cursor').style.opacity=0;},220);});},6600); },
+    function(sc){ var ch=$('#chat');ch.innerHTML='<div class="input" id="in"><span id="q"></span></div>';
+      later(function(){type($('#q'),'Will SKU-001 run out before campaign NEW-001?',34,function(){later(function(){var q=$('#q').textContent;$('#in').remove();var u=document.createElement('div');u.className='msg u';u.textContent=q;ch.appendChild(u);var t=document.createElement('div');t.className='msg b typing';t.innerHTML='<i></i><i></i><i></i>';ch.appendChild(t);
+        later(function(){t.className='msg b';t.innerHTML='';var p=document.createElement('div');t.appendChild(p);var ag=document.createElement('div');ag.className='ag';ag.textContent='Orchestrator → Inventory → Analyst → Data sanity';
+          type(p,'Yes. SKU-001 stock runs out around Dec 14, and NEW-001 runs Dec 29–30, so the campaign would advertise a product you can’t ship. Reorder, or move the campaign dates.',16,function(){t.appendChild(ag);});},2200);},500);});},400); },
+    function(){}
+  ];
+  function setNav(n){$$('.side .it').forEach(function(e){e.classList.toggle('on',+e.dataset.nav===n);});}
+  function go(i,user){
+    clearT();clearTimeout(advanceT);$('#cursor').style.opacity=0;
+    cur=(i+SCENES.length)%SCENES.length;var s=SCENES[cur];
+    $$('.scene').forEach(function(sc){sc.classList.toggle('on',+sc.dataset.s===cur);});
+    var sc=$('.scene[data-s="'+cur+'"]');reset(sc);setNav(s.nav);caption(s,cur);
+    $$('.chip').forEach(function(c,j){c.classList.toggle('on',j===cur);c.classList.toggle('done',j<cur);var pg=$('.pg',c);pg.style.transition='none';pg.style.width=j<cur?'100%':'0';});
+    requestAnimationFrame(function(){RUN[cur](sc);});
+    remaining=s.dur;if(user&&!playing)return;schedule();
+  }
+  function schedule(){
+    var pg=$('.pg',$$('.chip')[cur]);start=Date.now();
+    requestAnimationFrame(function(){pg.style.transition='width '+remaining+'ms linear';pg.style.width='100%';});
+    advanceT=setTimeout(function(){go(cur+1);},remaining);
+  }
+  function setPlaying(p){playing=p;$('#pp').setAttribute('aria-label',p?'Pause':'Play');$('#ppA').style.display=$('#ppB').style.display=p?'':'none';$('#ppP').style.display=p?'none':'';
+    var pg=$('.pg',$$('.chip')[cur]);
+    if(!p){clearTimeout(advanceT);remaining=Math.max(800,remaining-(Date.now()-start));var w=getComputedStyle(pg).width;pg.style.transition='none';pg.style.width=w;}
+    else schedule();}
+  $('#pp').addEventListener('click',function(){setPlaying(!playing);});
+  document.addEventListener('visibilitychange',function(){if(document.hidden&&playing)setPlaying(false);});
+  go(0);
+})();
+</script>
+</body>
+</html>
