@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import boto3
 
 import calendars
+import pipeline_runner
 from boto3.dynamodb.conditions import Key
 
 s3  = boto3.client('s3')
@@ -909,7 +910,7 @@ def _approved_sku_product(org, sku):
     return product
 
 
-def _build_scenario_prices(org, config, raw_path, output, workbook_prices=None):
+def _build_scenario_prices(org, config, raw_path, output, workbook_prices=None, horizon=None):
     import pandas as pd
 
     levers = config.get('levers', {})
@@ -925,7 +926,7 @@ def _build_scenario_prices(org, config, raw_path, output, workbook_prices=None):
         return False
     raw['ship_day'] = pd.to_datetime(raw['ship_day'], errors='coerce')
     first = raw['ship_day'].dt.normalize().max() + pd.Timedelta(days=1)
-    last = first + pd.Timedelta(days=FUTURE_HORIZON_DAYS - 1)
+    last = first + pd.Timedelta(days=(horizon or FUTURE_HORIZON_DAYS) - 1)
     cols = ['asin', 'postal_code', 'ship_day', 'avg_our_price', 'avg_discount_amt']
     for column in cols[3:]:
         if column not in raw:
@@ -999,6 +1000,8 @@ def _build_scenario_prices(org, config, raw_path, output, workbook_prices=None):
 
 
 def handler(event, context):
+    if event.get('job') == 'pipeline_backtest':
+        return pipeline_runner.run_backtest(event, context, sys.modules[__name__])
     if event.get('job') == 'scan_schemes':
         org = event['org_id']
         _download_custom_input(event['custom_input_key'])
@@ -1014,6 +1017,11 @@ def handler(event, context):
     refresh_days = int(event.get('refresh_days', 28))
     custom_input_key = event.get('custom_input_key')
     levers = event.get('levers', {})
+
+    # Organizations switched to the new models (orgs/<org>/raw/forecast_model.json) run them
+    # instead; uploads of custom data keep the old model.
+    if not custom_input_key and pipeline_runner.uses_pipeline(s3, BUCKET, org_id):
+        return pipeline_runner.run_scenario(event, context, sys.modules[__name__])
 
     try:
         os.makedirs(OUTDIR, exist_ok=True)
