@@ -14,7 +14,7 @@ Files per organization, all in its private folder:
   orgs/<org>/raw/inventory.tsv       daily stock: date, site_code, SKU, inbound, inventory_start
   orgs/<org>/raw/weather.tsv         only for "Use weather signal": postal_code, ship_day, temp_mean, precip_mm
   orgs/<org>/scenarios/models/       trained models, reused while the data and settings stay the same
-  orgs/<org>/scenarios/backtest/<as-of>/{client,demand}.tsv
+  orgs/<org>/scenarios/backtest/<as-of>/{client,demand_a,demand_b}.tsv
                                      past weeks for the chart, written by the 'pipeline_backtest' job
 
 The past weeks of the chart are a backtest trained up to 13 weeks before the last data day: the
@@ -183,6 +183,10 @@ def _one(pattern, label):
 
 # ------------------------------------------------------------- backtest --
 
+DEMAND_PARTS = {'demand_a': (CLIENT_DAYS + 1, 60), 'demand_b': (61, 7 * BACKTEST_WEEKS)}
+BACKTEST_PARTS = ('client',) + tuple(DEMAND_PARTS)
+
+
 def _backtest_prefix(org, as_of):
     return f'orgs/{org}/scenarios/backtest/{as_of.date()}/'
 
@@ -190,9 +194,10 @@ def _backtest_prefix(org, as_of):
 def run_backtest(event, context, h):
     """Job 'pipeline_backtest': one model's backtest for the past weeks of the chart.
 
-    part 'client' trains baseline.py up to 13 weeks before the last data day and keeps its first
-    28 days; part 'demand' does the same with demand.py and keeps days 29 to 91. Both run with
-    --discount and without weather, as one history that every scenario shares.
+    part 'client' trains baseline.py up to 13 weeks before the last data day and forecasts its first
+    28 days; parts 'demand_a' and 'demand_b' do the same with demand.py for days 29-60 and 61-91
+    (one model per day, too many for one invocation). All run with --discount and without
+    weather, as one history that every scenario shares.
     """
     import pandas as pd
     started = time.time()
@@ -205,17 +210,21 @@ def run_backtest(event, context, h):
         out = os.path.join(work, 'out')
         py = [sys.executable, '-u']
         if part == 'client':
+            # Sales after the 28 days are left out, so the backtest forecasts only those days.
+            sales = pd.read_csv(paths['sales'], sep='\t', dtype=str)
+            keep = pd.to_datetime(sales['ship_day']) <= train_end + pd.Timedelta(days=CLIENT_DAYS)
+            sales[keep].to_csv(paths['sales'], sep='\t', index=False)
             _run(py + [os.path.join(PIPELINE_DIR, 'baseline.py'), 'backtest', '--train-end', te, '--discount',
                        '--sales', paths['sales'], '--receipts-file', paths['receipts'],
                        '--inventory-file', paths['inventory'], '--sku-site-file', os.path.join(work, 'sku_site_day.tsv'),
                        '--outdir', out], work, started, 'client model backtest')
             first, last = 1, CLIENT_DAYS
         else:
+            first, last = DEMAND_PARTS[part]
             _run(py + [os.path.join(PIPELINE_DIR, 'demand.py'), 'backtest', '--train-end', te,
-                       '--horizon', str(7 * BACKTEST_WEEKS), '--discount', '--sales', paths['sales'],
+                       '--first-day', str(first), '--horizon', str(last), '--discount', '--sales', paths['sales'],
                        '--sku-site-file', os.path.join(work, 'sku_site_day.tsv'), '--outdir', out],
                  work, started, 'demand model backtest')
-            first, last = CLIENT_DAYS + 1, 7 * BACKTEST_WEEKS
         bt = pd.read_csv(_one(os.path.join(out, '**', 'backtest.tsv'), 'backtest.tsv'), sep='\t',
                          dtype={'SKU': str, 'postal_code': str}, parse_dates=['ship_day'])
         ahead = (bt['ship_day'] - train_end).dt.days
@@ -229,6 +238,47 @@ def run_backtest(event, context, h):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def run_train(event, context, h):
+    """Job 'pipeline_train': train one model on the latest data and save it for scenarios to reuse.
+
+    Training both models in one scenario run can pass Lambda's 15 minutes (12 minutes on a laptop),
+    so each model trains in its own invocation, with the same options as a scenario without weather.
+    """
+    started = time.time()
+    org, part = event['org_id'], event['part']
+    work = _new_workdir()
+    try:
+        paths, as_of = _prepare_inputs(h.s3, h.BUCKET, org, work, need_inventory=part == 'client')
+        models = os.path.join(work, 'models')
+        prefix = f'orgs/{org}/scenarios/models/'
+        had = _sync_models_down(h.s3, h.BUCKET, prefix, models)
+        common = ['--as-of', str(as_of.date()), '--discount', '--model-dir', models, '--sales', paths['sales'],
+                  '--sku-site-file', os.path.join(work, 'sku_site_day.tsv'), '--outdir', os.path.join(work, 'out')]
+        py = [sys.executable, '-u']
+        if part == 'client':
+            _run(py + [os.path.join(PIPELINE_DIR, 'baseline.py'), 'forecast', '--receipts-file', paths['receipts'],
+                       '--inventory-file', paths['inventory']] + common, work, started, 'client model training')
+        else:
+            _run(py + [os.path.join(PIPELINE_DIR, 'demand.py'), 'forecast', '--first-day', str(CLIENT_DAYS + 1),
+                       '--horizon', str(HORIZON_DAYS)] + common, work, started, 'demand model training')
+        _sync_models_up(h.s3, h.BUCKET, prefix, models, had)
+        return {'status': 'trained', 'part': part}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+PREPARE_JOBS = [('pipeline_backtest', p) for p in ('client', 'demand_a', 'demand_b')] + [
+    ('pipeline_train', 'client'), ('pipeline_train', 'demand')]
+
+
+def start_prepare(h, org, function_name):
+    """Start the jobs that prepare new data: three backtest parts and two trainings."""
+    for job, part in PREPARE_JOBS:
+        h.lam.invoke(FunctionName=function_name, InvocationType='Event',
+                     Payload=json.dumps({'job': job, 'org_id': org, 'part': part}).encode())
+    print('[pipeline] backtest and training jobs started')
+
+
 def _load_backtest(h, org, as_of, work, context):
     """Both backtest parts for this data, or start the jobs that make them."""
     import pandas as pd
@@ -236,7 +286,7 @@ def _load_backtest(h, org, as_of, work, context):
     prefix = _backtest_prefix(org, as_of)
     parts = []
     try:
-        for part in ('client', 'demand'):
+        for part in BACKTEST_PARTS:
             dest = os.path.join(work, f'bt_{part}.tsv')
             h.s3.download_file(h.BUCKET, prefix + f'{part}.tsv', dest)
             parts.append(pd.read_csv(dest, sep='\t', dtype={'SKU': str, 'postal_code': str}, parse_dates=['ship_day']))
@@ -246,12 +296,9 @@ def _load_backtest(h, org, as_of, work, context):
     marker = h._read_json(prefix + 'started.json', default={}) or {}
     if time.time() - marker.get('at', 0) > BACKTEST_WAIT:
         h._write_json(prefix + 'started.json', {'at': time.time()})
-        for part in ('client', 'demand'):
-            h.lam.invoke(FunctionName=context.function_name, InvocationType='Event',
-                         Payload=json.dumps({'job': 'pipeline_backtest', 'org_id': org, 'part': part}).encode())
-        print('[pipeline] backtest jobs started')
-    raise ValueError('The history for the latest data is being prepared. Run this scenario again in about '
-                     '20 minutes.')
+        start_prepare(h, org, context.function_name)
+    raise ValueError('The new data is being prepared (history and trained models). Run this scenario again '
+                     'in about 20 minutes.')
 
 
 # ------------------------------------------------------------ converter --
@@ -426,8 +473,13 @@ def build_result(forecast, backtest, sales, as_of, levers=None):
     for asin, sku in anon.items():
         a = a_sku.get(asin, list(blank_a))
         f = f_sku.get(asin, list(blank_f))
-        by_zip = {p: {'a': a_zip.get((asin, p), list(blank_a)), 'f': f_zip.get((asin, p), list(blank_f))}
-                  for p in sorted(zips_of.get(asin, ()))}
+        by_zip = {}
+        for p in sorted(zips_of.get(asin, ())):
+            za, zf = a_zip.get((asin, p), list(blank_a)), f_zip.get((asin, p), list(blank_f))
+            # Postal codes with no unit in any week are left out: a site's forecast is spread over
+            # every postal code it serves, and listing all of them made the file 30 MB.
+            if any(v for v in za if v) or any(zf):
+                by_zip[p] = {'a': za, 'f': zf}
         entry = {'a': a, 'f': f, 'byZip': by_zip}
         for field, values in amounts.items():
             v = values.get(asin)

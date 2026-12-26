@@ -1002,6 +1002,12 @@ def _build_scenario_prices(org, config, raw_path, output, workbook_prices=None, 
 def handler(event, context):
     if event.get('job') == 'pipeline_backtest':
         return pipeline_runner.run_backtest(event, context, sys.modules[__name__])
+    if event.get('job') == 'pipeline_train':
+        return pipeline_runner.run_train(event, context, sys.modules[__name__])
+    if event.get('job') == 'pipeline_prepare':
+        # After new data is uploaded: history and trained models, ready before the first scenario.
+        pipeline_runner.start_prepare(sys.modules[__name__], event['org_id'], context.function_name)
+        return {'status': 'started'}
     if event.get('job') == 'scan_schemes':
         org = event['org_id']
         _download_custom_input(event['custom_input_key'])
