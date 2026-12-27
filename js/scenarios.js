@@ -558,6 +558,30 @@
     Holi: ['2021-03-29', '2022-03-18', '2023-03-08', '2024-03-25', '2025-03-14', '2026-03-04', '2027-03-23'],
     Diwali: ['2021-11-04', '2022-10-24', '2023-11-12', '2024-10-31', '2025-10-20', '2026-11-08', '2027-10-29'],
   };
+  // Festivals from the India holiday calendar; dates so far only for 2026.
+  var indiaFestivals = [
+    ['2026-01-14', 'Makar Sankranti / Pongal'],
+    ['2026-02-15', 'Maha Shivaratri'],
+    ['2026-03-19', 'Ugadi'],
+    ['2026-03-21', 'Eid ul-Fitr'],
+    ['2026-03-26', 'Ram Navami'],
+    ['2026-03-31', 'Mahavir Jayanti'],
+    ['2026-04-03', 'Good Friday'],
+    ['2026-04-20', 'Basava Jayanti'],
+    ['2026-05-28', 'Bakrid'],
+    ['2026-06-26', 'Muharram'],
+    ['2026-08-26', 'Milad-un-Nabi / Onam'],
+    ['2026-08-28', 'Raksha Bandhan'],
+    ['2026-09-04', 'Janmashtami'],
+    ['2026-09-14', 'Ganesh Chaturthi'],
+    ['2026-10-10', 'Mahalaya'],
+    ['2026-10-20', 'Dussehra / Ayudha Puja'],
+    ['2026-10-26', 'Valmiki Jayanti'],
+    ['2026-11-01', 'Kannada Rajyotsava'],
+    ['2026-11-09', 'Balipadyami / Govardhan Puja'],
+    ['2026-11-24', 'Guru Nanak Jayanti'],
+    ['2026-11-27', 'Kanakadasa Jayanti'],
+  ];
   var calendarNames = { JP: 'Japan', IN: 'India', US: 'the United States', GB: 'the United Kingdom' };
 
   // The forecast's country from its own postal codes; null when unclear.
@@ -585,6 +609,7 @@
     Object.keys(indiaMovingHolidays).forEach(function (name) {
       indiaMovingHolidays[name].forEach(function (day) { rows.push([day, name]); });
     });
+    indiaFestivals.forEach(function (entry) { rows.push(entry); });
     return rows.sort(function (a, b) { return a[0].localeCompare(b[0]); });
   }
 
