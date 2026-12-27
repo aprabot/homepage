@@ -503,7 +503,7 @@
   #ads-plan-list td:last-child button + button{margin-left:6px}
   @media(max-width:860px){.amp-connect-grid{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261204a">
+<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261227o">
 </head>
 <body>
 <div id="sessionRetry" hidden role="status">
@@ -546,6 +546,10 @@
 
   <div class="dmain">
     <div class="dtop">
+      <div class="dtop-org" id="topOrg" hidden>
+        <span class="dtop-org-name" id="topOrgName"></span>
+        <span class="dtop-org-tag" id="topOrgTag" hidden>Test</span>
+      </div>
       <div class="right">
         <div class="report-menu">
           <button class="dbtn" id="genReport">
@@ -2841,6 +2845,12 @@
   // hidden) for a personal/single-user account, where org_name is null.
   function applyOrgName(d) {
     var show = !!(d && d.org_name);
+    var top = document.getElementById('topOrg');
+    if (top) {
+      top.hidden = !show;
+      document.getElementById('topOrgName').textContent = show ? d.org_name : '';
+      document.getElementById('topOrgTag').hidden = !(show && d.org_test);
+    }
     var dropEl = document.getElementById('uDropOrg');
     if (dropEl) {
       if (show) { dropEl.textContent = d.org_name; dropEl.style.display = ''; }
@@ -2876,7 +2886,14 @@
     var url = forceFresh ? FORECAST_API + '?_=' + Date.now() : FORECAST_API;
 
     APRA_SESSION.fetch(url)
-      .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(r){
+        if (r.ok) return r.json();
+        // A new organization has no approved forecast yet; the 404 still names it.
+        return r.json().catch(function(){ return {}; }).then(function(body){
+          applyOrgName(body);
+          throw new Error(r.status);
+        });
+      })
       .then(function(d){
         window.DATA = d;
         applyOrgName(d);
