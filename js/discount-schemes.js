@@ -27,6 +27,7 @@
       schemes = data.schemes;
       canEdit = data.can_edit;
       get('scheme-new').disabled = !canEdit;
+      get('scheme-upload').disabled = !canEdit;
       render();
     } catch (error) {
       status.textContent = error.message;
@@ -283,6 +284,154 @@
       form.removeAttribute('aria-busy');
     }
   });
+
+  // ---- Excel upload: Discount % only --------------------------------------
+  const TEMPLATE_COLUMNS = ['scheme_id', 'scheme_name', 'sku', 'postal_code', 'start_date', 'end_date', 'discount_pct'];
+  const MAX_LINES = 30;
+
+  function isoDay(date) {
+    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+  }
+
+  function downloadTemplate() {
+    if (typeof XLSX === 'undefined') { status.textContent = 'The spreadsheet library did not load. Reload the page and try again.'; return; }
+    const skus = window.DATA?.id ? Object.keys(window.DATA.skus || {}) : [];
+    const start = new Date(); start.setDate(start.getDate() + 7);
+    const end = new Date(start); end.setDate(end.getDate() + 13);
+    const rows = [TEMPLATE_COLUMNS,
+      ['FESTIVE10', 'Festive sale 10% off', skus[0] || 'ALL', 'ALL', isoDay(start), isoDay(end), 10]];
+    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    sheet['!cols'] = [14, 26, 16, 14, 13, 13, 13].map(wch => ({ wch }));
+    const help = XLSX.utils.aoa_to_sheet([
+      ['Column', 'What to enter'],
+      ['scheme_id', 'Short ID for the scheme, e.g. FESTIVE10. Rows with the same ID form one scheme (up to 30 rows).'],
+      ['scheme_name', 'Name shown in Discount Schemes. Use the same name on every row of a scheme.'],
+      ['sku', 'A SKU from your approved forecast, or ALL for every SKU.'],
+      ['postal_code', 'A postal (PIN) code, or ALL for every postal code.'],
+      ['start_date', 'First day of the discount, YYYY-MM-DD.'],
+      ['end_date', 'Last day of the discount, YYYY-MM-DD. At most 364 days after the start.'],
+      ['discount_pct', 'Discount percentage off the selling price: a number above 0 and below 100, e.g. 10 for 10% off.'],
+      [],
+      ['Notes', 'Only percentage discounts can be uploaded. Replace the example row on the Discounts sheet with your own.'],
+      ['', 'Uploaded schemes are saved as drafts. Review them in Discount Schemes, then use them in Scenarios or commit them.'],
+    ]);
+    help['!cols'] = [{ wch: 14 }, { wch: 100 }];
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, 'Discounts');
+    XLSX.utils.book_append_sheet(book, help, 'Instructions');
+    XLSX.writeFile(book, 'APRABot_discount_template.xlsx');
+  }
+
+  // A date cell as YYYY-MM-DD: an Excel date, or text as YYYY-MM-DD, DD-MM-YYYY or DD/MM/YYYY.
+  function readDay(value) {
+    if (typeof value === 'number' && XLSX.SSF?.parse_date_code) {
+      const d = XLSX.SSF.parse_date_code(value);
+      return d ? d.y + '-' + String(d.m).padStart(2, '0') + '-' + String(d.d).padStart(2, '0') : '';
+    }
+    const text = String(value ?? '').trim();
+    let m = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    let y, mo, d;
+    if (m) [, y, mo, d] = m;
+    else if ((m = text.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/))) [, d, mo, y] = m;
+    else return '';
+    const date = new Date(Number(y), Number(mo) - 1, Number(d));
+    return date.getMonth() === Number(mo) - 1 && date.getDate() === Number(d) ? isoDay(date) : '';
+  }
+
+  function showUploadResult(message, problems) {
+    const box = get('scheme-upload-result');
+    box.replaceChildren(message);
+    box.classList.toggle('is-error', Boolean(problems?.length));
+    if (problems?.length) {
+      const list = document.createElement('ul');
+      problems.slice(0, 15).forEach(text => { const li = document.createElement('li'); li.textContent = text; list.append(li); });
+      if (problems.length > 15) { const li = document.createElement('li'); li.textContent = (problems.length - 15) + ' more…'; list.append(li); }
+      box.append(list);
+    }
+    box.hidden = false;
+  }
+
+  function parseDiscountRows(rows) {
+    const problems = [];
+    const forecast = window.DATA?.id ? window.DATA.skus || {} : {};
+    const byUpper = new Map(Object.keys(forecast).map(sku => [sku.toUpperCase(), sku]));
+    const groups = new Map();
+    rows.forEach((raw, index) => {
+      const row = {};
+      Object.keys(raw).forEach(key => { row[String(key).trim().toLowerCase().replace(/[\s%]+/g, '_').replace(/_+$/, '')] = raw[key]; });
+      const line = index + 2;
+      const cell = name => String(row[name] ?? '').trim();
+      if (TEMPLATE_COLUMNS.every(name => !cell(name))) return; // blank row
+      const code = cell('scheme_id').toUpperCase();
+      const name = cell('scheme_name');
+      const skuText = cell('sku');
+      const sku = skuText.toUpperCase() === 'ALL' ? 'ALL' : byUpper.get(skuText.toUpperCase());
+      const postal = cell('postal_code').toUpperCase() === 'ALL' ? 'ALL' : cell('postal_code').toUpperCase();
+      const start = readDay(row.start_date), end = readDay(row.end_date);
+      const pct = Number(String(row.discount_pct ?? row.discount ?? '').replace('%', '').trim());
+      const fail = text => problems.push('Row ' + line + ': ' + text);
+      if (!code || code.length > 80) return fail('enter a scheme_id of up to 80 characters.');
+      if (!name || name.length > 120) return fail('enter a scheme_name of up to 120 characters.');
+      if (!skuText) return fail('enter a SKU, or ALL.');
+      if (!sku) return fail(skuText + ' is not in the approved forecast.');
+      if (!/^(ALL|[A-Z0-9 -]{2,12})$/.test(postal)) return fail('enter a postal code, or ALL.');
+      if (!start || !end) return fail('enter start_date and end_date as YYYY-MM-DD.');
+      const days = (Date.parse(end) - Date.parse(start)) / 86400000;
+      if (days < 0 || days >= 364) return fail('end_date must be on or after start_date, and within 364 days of it.');
+      if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) return fail('discount_pct must be a number above 0 and below 100.');
+      if (!groups.has(code)) groups.set(code, { code, name, scope: [] });
+      const group = groups.get(code);
+      if (group.name !== name) return fail('scheme ' + code + ' has more than one scheme_name.');
+      group.scope.push({ sku, postal_code: postal, start_date: start, end_date: end, discount: Math.round(pct * 100) / 100 });
+    });
+    groups.forEach(group => {
+      if (group.scope.length > MAX_LINES) problems.push('Scheme ' + group.code + ' has ' + group.scope.length + ' rows; the limit is ' + MAX_LINES + '.');
+      const existing = schemes.find(scheme => scheme.code === group.code);
+      if (existing?.status === 'committed') problems.push('Scheme ' + group.code + ' is committed. Withdraw it before uploading a new version.');
+    });
+    return { groups: [...groups.values()], problems };
+  }
+
+  async function uploadDiscounts(file) {
+    if (typeof XLSX === 'undefined') { showUploadResult('The spreadsheet library did not load. Reload the page and try again.', ['']); return; }
+    if (!window.DATA?.id) { showUploadResult('Approve a forecast first: uploaded SKUs are checked against it.', ['No approved forecast.']); return; }
+    const button = get('scheme-upload');
+    button.disabled = true;
+    showUploadResult('Reading ' + file.name + '…');
+    try {
+      const book = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const sheetName = book.SheetNames.find(name => name.toLowerCase() === 'discounts') || book.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(book.Sheets[sheetName], { defval: '', raw: true });
+      const { groups, problems } = parseDiscountRows(rows);
+      if (problems.length) { showUploadResult('Nothing was saved. Fix these rows and upload again:', problems); return; }
+      if (!groups.length) { showUploadResult('No discount rows were found. Use the template\'s Discounts sheet.', ['The file has no rows.']); return; }
+      const failed = [];
+      for (const [index, group] of groups.entries()) {
+        showUploadResult('Saving scheme ' + (index + 1) + ' of ' + groups.length + '…');
+        const existing = schemes.find(scheme => scheme.code === group.code);
+        try {
+          await request({ action: 'draft', code: group.code, name: group.name, mechanic: 'Percent off',
+            scope: group.scope, version: existing?.version || 0 });
+        } catch (error) {
+          failed.push(group.code + ': ' + error.message);
+        }
+      }
+      await load();
+      const saved = groups.length - failed.length;
+      const lines = groups.reduce((sum, group) => sum + group.scope.length, 0);
+      if (failed.length) showUploadResult(saved + ' of ' + groups.length + ' schemes saved. These were not:', failed);
+      else showUploadResult(saved + (saved === 1 ? ' scheme' : ' schemes') + ' (' + lines + ' rows) saved as drafts. Use them in Scenarios, or open one to commit it.');
+    } catch (error) {
+      showUploadResult('Could not read that file. Upload the .xlsx template, or a CSV with the same columns.', [error.message]);
+    } finally {
+      button.disabled = !canEdit;
+      get('scheme-upload-file').value = '';
+    }
+  }
+
+  get('scheme-template').onclick = downloadTemplate;
+  get('scheme-upload').onclick = () => get('scheme-upload-file').click();
+  get('scheme-upload-file').onchange = event => { const file = event.target.files[0]; if (file) uploadDiscounts(file); };
 
   get('scheme-new').onclick = () => open(null);
   get('scheme-close').onclick = close;
