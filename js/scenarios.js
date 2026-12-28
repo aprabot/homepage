@@ -636,6 +636,18 @@
     fillScenarioSelect(postal.id, 'All PIN codes', codes.map(function (code) { return [code, code]; }));
   }
 
+  // The spend lever only changes a forecast through committed campaign spend,
+  // so with none it is switched off rather than left to do nothing.
+  function setScenarioSpendAvailable(available) {
+    ['rf-spend', 'rf-campaign'].forEach(function (id) {
+      var field = scenarioElement(id);
+      field.disabled = !available;
+      if (!available) field.value = '';
+    });
+    scenarioElement('scenarioSpendNone').hidden = available;
+    scenarioElement('scenarioMarketingSpend').classList.toggle('is-unavailable', !available);
+  }
+
   async function loadScenarioCampaigns() {
     var status = scenarioElement('scenarioCampaignStatus');
     status.textContent = 'Loading campaigns…';
@@ -643,11 +655,12 @@
       var response = await APRA_SESSION.fetch(SCENARIOS_API.replace(/scenarios$/, 'amplify-campaigns') + '?view=plans');
       if (!response.ok) throw new Error();
       var data = await response.json();
-      var campaigns = data.plans.filter(function (plan) { return plan.status === 'committed'; });
+      var campaigns = (data.plans || []).filter(function (plan) { return plan.status === 'committed'; });
       fillScenarioSelect('rf-campaign', 'All campaigns', campaigns.map(function (plan) {
         return [plan.code, plan.name + ' · ' + plan.code];
       }));
-      status.textContent = campaigns.length ? '' : 'No committed campaigns.';
+      setScenarioSpendAvailable(campaigns.length > 0);
+      status.textContent = '';
     } catch (error) {
       status.textContent = 'Could not load campaigns. Reopen this section to retry.';
     }
@@ -1105,18 +1118,16 @@
     }
 
     var levers = {};
-    [['rf-spend', 'spend_pct'], ['rf-price', 'price_pct'], ['rf-cap', 'unit_cap']].forEach(function (entry) {
-      var value = document.getElementById(entry[0]).value;
-      if (value !== '') levers[entry[1]] = Number(value);
+    // Price is no longer offered in Scenarios; a disabled spend lever sends nothing.
+    [['rf-spend', 'spend_pct'], ['rf-cap', 'unit_cap']].forEach(function (entry) {
+      var field = document.getElementById(entry[0]);
+      if (field.value !== '' && !field.disabled) levers[entry[1]] = Number(field.value);
     });
     [['rf-campaign', 'campaign_code'], ['rf-postal', 'postal_code']].forEach(function (entry) {
-      var value = document.getElementById(entry[0]).value.trim();
-      if (value) levers[entry[1]] = value;
+      var field = document.getElementById(entry[0]);
+      var value = field.value.trim();
+      if (value && !field.disabled) levers[entry[1]] = value;
     });
-    if ('price_pct' in levers) {
-      levers.price_sku = scenarioElement('rf-price-sku').value;
-      levers.price_postal_code = scenarioElement('rf-price-postal').value;
-    }
     if (excludedHolidayDates.size) levers.excluded_holiday_dates = Array.from(excludedHolidayDates);
     if ((excludedSchemes.size || includedSchemes.size) && !committedSchemes) {
       errEl.textContent = 'Your discount schemes haven’t loaded, so the saved selection can’t be checked. Open Discount schemes above and try again.';
@@ -2255,6 +2266,7 @@
       scenarioElement('scenarioMarketingSpend').addEventListener('toggle', function (event) {
         if (event.currentTarget.open) loadScenarioCampaigns();
       });
+      loadScenarioCampaigns(); // switches the spend lever off when there is no spend
       scenarioElement('scenarioHolidayOptions').addEventListener('change', function (event) {
         var input = event.target;
         if (input.checked) excludedHolidayDates.delete(input.value);
