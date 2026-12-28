@@ -50,15 +50,15 @@ def _org_id(email):
     return domain
 
 
-# Optional per-org label, set by APRABot staff: orgs/<org>/forecast/org.json
-# with {"name": "DocPharma", "test": false}. Lives under forecast/ because
+# Optional per-org settings, set by APRABot staff: orgs/<org>/forecast/org.json
+# with {"name": "Acme", "test": false, "ads": false} (ads: show the Ads menu). Lives under forecast/ because
 # this Lambda's role can already read there.
 ORG_INFO_KEY = 'forecast/org.json'
 _TEST_ORGS = {'aprabot-internal'}
 
 
 def _org_info(org_id):
-    """(display name, is_test) for the dashboard's top bar."""
+    """(display name, is_test, shows Ads) for the dashboard."""
     info = {}
     try:
         obj = s3.get_object(Bucket=BUCKET, Key=f'orgs/{org_id}/{ORG_INFO_KEY}')
@@ -66,7 +66,7 @@ def _org_info(org_id):
     except Exception:
         pass  # no label file: fall back to the name made from the org id
     name = str(info.get('name') or '').strip() or _org_display_name(org_id)
-    return name, bool(info.get('test', org_id in _TEST_ORGS))
+    return name, bool(info.get('test', org_id in _TEST_ORGS)), info.get('ads') is not False
 
 
 def _org_display_name(org_id):
@@ -122,7 +122,7 @@ def handler(event, context):
             # on the one request every page already makes on load.
             data = json.loads(body)
             data['org'] = org
-            data['org_name'], data['org_test'] = _org_info(org)
+            data['org_name'], data['org_test'], data['org_ads'] = _org_info(org)
             body = json.dumps(data)
         return {
             'statusCode': 200,
@@ -163,10 +163,11 @@ def handler(event, context):
             # scenario yet has genuinely nothing at this key. Clean 404 so
             # the dashboard can show a "no forecast yet — run and approve a
             # scenario to get started" empty state instead of an error.
-            name, test = _org_info(org)
+            name, test, ads = _org_info(org)
             return {'statusCode': 404, 'headers': {**CORS, 'Content-Type': 'application/json'},
                     'body': json.dumps({'error': 'no approved forecast yet for this organization',
-                                        'org': org, 'org_name': name, 'org_test': test})}
+                                        'org': org, 'org_name': name, 'org_test': test,
+                                        'org_ads': ads})}
         return {
             'statusCode': 500,
             'headers': CORS,
