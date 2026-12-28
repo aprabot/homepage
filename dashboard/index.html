@@ -415,6 +415,7 @@
   .dnav-group-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 14px;background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
   .dnav-group-toggle svg{width:14px;height:14px}
   .dnav-group-toggle[aria-expanded="false"] svg{transform:rotate(-90deg)}
+  .dnav li.org-off{display:none !important}
   .dnav [data-ads-nav][hidden],.dnav [data-forecast-nav][hidden],.ads-plan-form[hidden],.ads-plan-form button[hidden]{display:none}
   .dside-collapsed .dnav-group-toggle span{display:none}
   .dside-collapsed .dnav-group-toggle{justify-content:center}
@@ -2851,7 +2852,22 @@
   // handler.py comment), not stored in the JSON itself, so this only
   // ever reflects the CURRENTLY signed-in user's own org. Omitted (stays
   // hidden) for a personal/single-user account, where org_name is null.
+  // An organization can turn the Ads menu off (org_ads false): its heading
+  // and items are hidden, and an Ads page left open falls back to Overview.
+  function applyOrgModules(d) {
+    var off = !!(d && d.org_ads === false);
+    var heading = document.getElementById('ads-nav-toggle');
+    var items = [heading && heading.closest('li')].concat(Array.from(document.querySelectorAll('.dnav [data-ads-nav]')));
+    items.forEach(function (li) { if (li) li.classList.toggle('org-off', off); });
+    var active = document.querySelector('.dnav li.active[data-ads-nav]');
+    if (off && active) {
+      var overview = document.querySelector('.dnav li[title="Overview"]');
+      if (overview) overview.click();
+    }
+  }
+
   function applyOrgName(d) {
+    applyOrgModules(d);
     var show = !!(d && d.org_name);
     var top = document.getElementById('topOrg');
     if (top) {
