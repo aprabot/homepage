@@ -1943,12 +1943,16 @@ def _number(value):
         return None
 
 
+# A forecast SKU: an anonymised SKU-001, or the organization's own code.
+SKU_PATTERN = r'SKU-\d{3,}|[A-Za-z0-9][A-Za-z0-9 ._-]{1,39}'
+
+
 def _num_text(value):
     return f'{value:g}' if value != int(value) else str(int(value))
 
 
 _SCHEME_LINE = re.compile(r'(?:(?P<pct>[\d.]+)% off|(?P<flat>[\d.]+) off per unit|buy (?P<buy>\d+) get (?P<free>\d+) free)'
-                          r' \| SKU (?P<sku>ALL|SKU-\d{3,}) \| PIN (?P<pin>ALL|[A-Z0-9 -]{2,12})'
+                          r' \| SKU (?P<sku>ALL|' + SKU_PATTERN + r') \| PIN (?P<pin>ALL|[A-Z0-9 -]{2,12})'
                           r' \| (?P<start>\d{4}-\d\d-\d\d) to (?P<end>\d{4}-\d\d-\d\d)')
 
 
@@ -2015,8 +2019,10 @@ def _scheme_draft_block(inputs, claims, request_state):
     for line in scope:
         if not isinstance(line, dict):
             return {'error': 'Send each scope line with its SKU, PIN code, dates and discount.'}
-        sku, pin = str(line.get('sku') or '').strip().upper(), str(line.get('postal_code') or '').strip().upper()
-        if not re.fullmatch(r'ALL|SKU-\d{3,}', sku):
+        sku, pin = str(line.get('sku') or '').strip(), str(line.get('postal_code') or '').strip().upper()
+        if sku.upper() == 'ALL':
+            sku = 'ALL'
+        if not re.fullmatch(SKU_PATTERN, sku):
             ask.append('which SKU, or all SKUs')
         elif sku != 'ALL' and skus and sku not in skus:
             return {'error': f'{sku} is not in the forecast. Tell the user, and ask which SKU they mean.'}
