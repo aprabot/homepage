@@ -26,6 +26,10 @@ TABLE_NAME = os.environ.get('TABLE_NAME', 'aprabot-amplify')
 table = ddb.Table(TABLE_NAME)
 
 
+# A forecast SKU: an anonymised SKU-001, or the organization's own code.
+SKU_PATTERN = r'SKU-\d{3,}|[A-Za-z0-9][A-Za-z0-9 ._-]{1,39}'
+
+
 def _json_default(o):
     # boto3's DynamoDB resource API returns all numbers as Decimal — every
     # numeric attribute this Lambda writes (daily_budget_yen, version) is
@@ -435,8 +439,8 @@ def put_sku_labels(org, caller_email, event):
         return _resp(400, {'error': 'invalid JSON body'})
 
     sku = (body.get('sku') or '').strip()
-    if not re.match(r'^SKU-\d+$', sku):
-        return _resp(400, {'error': 'sku must look like SKU-001'})
+    if not re.fullmatch(SKU_PATTERN, sku):
+        return _resp(400, {'error': 'sku must be a forecast SKU code'})
     label = (body.get('label') or '').strip()[:120]
     image_url = (body.get('image_url') or '').strip()[:500]
     if image_url and not image_url.startswith('https://'):
@@ -613,8 +617,8 @@ def create_campaign(org, caller_email, event, dry_run=False):
         return _resp(400, {'error': f'platform must be one of {sorted(PLATFORMS)}'})
     if objective not in ALLOWED_OBJECTIVES:
         return _resp(400, {'error': f'objective must be one of {sorted(ALLOWED_OBJECTIVES)}'})
-    if sku is not None and not re.match(r'^SKU-\d+$', sku):
-        return _resp(400, {'error': 'sku must look like SKU-001'})
+    if sku is not None and not re.fullmatch(SKU_PATTERN, sku):
+        return _resp(400, {'error': 'sku must be a forecast SKU code'})
     if daily_budget_yen <= 0:
         return _resp(400, {'error': 'daily_budget_yen must be positive'})
     if duration_days <= 0:
@@ -1079,7 +1083,7 @@ def _plan_fields(org, body):
         if not isinstance(line, dict):
             raise ValueError('Invalid scope line.')
         sku = line.get('sku')
-        if not isinstance(sku, str) or not re.fullmatch(r'SKU-\d{3,}', sku):
+        if not isinstance(sku, str) or not re.fullmatch(SKU_PATTERN, sku):
             raise ValueError('Enter a forecast SKU (for example SKU-001).')
         postal = line.get('postal_codes')
         if not isinstance(postal, list) or not 1 <= len(postal) <= 100 or any(

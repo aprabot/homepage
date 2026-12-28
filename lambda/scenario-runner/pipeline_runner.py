@@ -41,17 +41,22 @@ BACKTEST_WAIT = 3600       # seconds before a missing backtest is started again
 MAX_RESULT_BYTES = 5_500_000   # latest.json goes through a 6 MB Lambda response
 
 
-def uses_pipeline(s3, bucket, org):
-    """True when this organization is switched to the new models."""
+def model_settings(s3, bucket, org):
+    """The organization's forecast_model.json, or {} when it has none."""
     from botocore.exceptions import ClientError
     try:
         body = s3.get_object(Bucket=bucket, Key=FLAG_KEY.format(org=org))['Body'].read()
     except ClientError as exc:
         # A missing key reads as AccessDenied without s3:ListBucket.
         if exc.response.get('Error', {}).get('Code') in ('NoSuchKey', 'AccessDenied', '404'):
-            return False
+            return {}
         raise
-    return json.loads(body or b'{}').get('model') == 'pipeline'
+    return json.loads(body or b'{}')
+
+
+def uses_pipeline(s3, bucket, org):
+    """True when this organization is switched to the new models."""
+    return model_settings(s3, bucket, org).get('model') == 'pipeline'
 
 
 # ---------------------------------------------------------------- files --
@@ -380,7 +385,7 @@ def _weekly(df, value):
     return out
 
 
-def build_result(forecast, backtest, sales, as_of, levers=None):
+def build_result(forecast, backtest, sales, as_of, levers=None, own_codes=False):
     """forecast.tsv and the backtest -> the dashboard's weekly result.json.
 
     forecast, backtest: SKU, postal_code (= site code), ship_day, forecast_units (+ actual_units).
@@ -435,7 +440,8 @@ def build_result(forecast, backtest, sales, as_of, levers=None):
     rank = pd.concat([zip_a.groupby('asin')['a'].sum().rename('a'),
                       zip_f.groupby('asin')['f'].sum().rename('f')], axis=1).fillna(0)
     rank = rank.sort_values(['a', 'f'], ascending=False, kind='stable')
-    anon = {asin: f'SKU-{i + 1:03d}' for i, asin in enumerate(rank.index)}
+    # SKU-001 by volume, or the organization's own codes when it shows them.
+    anon = {asin: (str(asin) if own_codes else f'SKU-{i + 1:03d}') for i, asin in enumerate(rank.index)}
 
     amounts = {}
     units = pd.to_numeric(sales['shipped_units'], errors='coerce')
@@ -561,7 +567,8 @@ def run_scenario(event, context, h):
         forecast = pd.read_csv(_one(os.path.join(out, '*', 'forecast.tsv'), 'forecast.tsv'), sep='\t',
                                dtype={'SKU': str, 'postal_code': str}, parse_dates=['ship_day'])
         sales = _normalize_sales(paths['sales'])
-        result, volume_error, anon = build_result(forecast, backtest, sales, as_of, levers)
+        own_codes = model_settings(h.s3, h.BUCKET, org_id).get('sku_codes') == 'own'
+        result, volume_error, anon = build_result(forecast, backtest, sales, as_of, levers, own_codes)
 
         previous, previous_skus = h._comparison_history(paths['sales'], result['weeks'], anon)
         result['all']['lastYear'] = previous

@@ -227,6 +227,11 @@ def _scheme_id(value):
     return value
 
 
+# A forecast SKU: an anonymised SKU-001, or the organization's own code for
+# organizations that show their codes (letters, digits, space, '.', '_', '-').
+SKU_PATTERN = r'SKU-\d{3,}|[A-Za-z0-9][A-Za-z0-9 ._-]{1,39}'
+
+
 def _scenario_levers(body):
     levers = body.get('levers') or {}
     if not isinstance(levers, dict):
@@ -252,16 +257,20 @@ def _scenario_levers(body):
         if scope not in ('zip', 'sku') or 'price_pct' not in result:
             raise ValueError('Choose Zip or SKU for a price change.')
         result['price_scope'] = scope
-        target = str(levers.get('price_target') or '').strip().upper()
+        target = str(levers.get('price_target') or '').strip()
+        if scope == 'zip':
+            target = target.upper()
         if target:
-            pattern = r'[A-Z0-9 -]{2,12}' if scope == 'zip' else r'SKU-\d{3,}'
+            pattern = r'[A-Z0-9 -]{2,12}' if scope == 'zip' else SKU_PATTERN
             if not re.fullmatch(pattern, target):
                 raise ValueError('Enter a valid zip code.' if scope == 'zip' else 'Enter a forecast SKU such as SKU-003.')
             result['price_target'] = target
-    for name, pattern in (('price_sku', r'SKU-\d{3,}'),
+    for name, pattern in (('price_sku', SKU_PATTERN),
                           ('price_postal_code', r'[A-Z0-9 -]{2,12}')):
         if name in levers:
-            value = str(levers[name]).strip().upper()
+            value = str(levers[name]).strip()
+            if name == 'price_postal_code':
+                value = value.upper()
             if 'price_pct' not in result or (value and not re.fullmatch(pattern, value)):
                 raise ValueError('Choose a valid SKU or PIN code for the price change.')
             result[name] = value
@@ -354,7 +363,7 @@ def _discount_schemes(org, email, method, event):
             latest = _read_json(f'orgs/{org}/forecast/latest.json', default={})
             for line in scope:
                 sku, postal = line.get('sku', ''), line.get('postal_code', '')
-                if not isinstance(sku, str) or not re.fullmatch(r'ALL|SKU-\d{3,}', sku):
+                if not isinstance(sku, str) or not re.fullmatch(SKU_PATTERN, sku):
                     raise ValueError('Choose a forecast SKU or all SKUs for each scope line.')
                 if not isinstance(postal, str) or not re.fullmatch(r'[A-Za-z0-9 -]{2,12}', postal):
                     raise ValueError('Enter a postal code for each scope line.')
