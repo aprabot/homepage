@@ -512,8 +512,16 @@ def build_result(forecast, backtest, sales, as_of, levers=None):
 
 def _scenario_prices(h, org, config, sales_path, work):
     """The website's discount schemes and price lever as --future-prices, limited to the 84 days."""
+    import pandas as pd
     out = os.path.join(work, 'scenario_prices.tsv')
-    return out if h._build_scenario_prices(org, config, sales_path, out, None, horizon=HORIZON_DAYS) else None
+    if not h._build_scenario_prices(org, config, sales_path, out, None, horizon=HORIZON_DAYS):
+        return None
+    # The new models take no negative or missing discount (a sale above the list
+    # price, or no discount recorded); those days count as no discount.
+    prices = pd.read_csv(out, sep='\t', dtype={'asin': str, 'postal_code': str})
+    prices['avg_discount_amt'] = pd.to_numeric(prices['avg_discount_amt'], errors='coerce').fillna(0).clip(lower=0)
+    prices.to_csv(out, sep='\t', index=False)
+    return out
 
 
 def run_scenario(event, context, h):
