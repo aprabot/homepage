@@ -503,7 +503,7 @@
   #ads-plan-list td:last-child button + button{margin-left:6px}
   @media(max-width:860px){.amp-connect-grid{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261227o">
+<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261228u">
 </head>
 <body>
 <div id="sessionRetry" hidden role="status">
@@ -781,8 +781,14 @@
       <div id="scheme-registry">
       <div class="ads-heading">
         <div><h1 class="dgreet">Discount Schemes</h1><p class="dsubtle">Save discount schemes as templates, then pick them in Scenarios. Commit one only when it should apply to every future forecast.</p></div>
-        <button type="button" class="dbtn" id="scheme-new" disabled>+ Create scheme</button>
+        <div class="scheme-head-actions">
+          <button type="button" class="dbtn scheme-secondary" id="scheme-template">Download template</button>
+          <button type="button" class="dbtn scheme-secondary" id="scheme-upload" disabled>Upload Excel</button>
+          <input type="file" id="scheme-upload-file" accept=".xlsx,.xls,.csv" hidden>
+          <button type="button" class="dbtn" id="scheme-new" disabled>+ Create scheme</button>
+        </div>
       </div>
+      <div class="scheme-upload-result" id="scheme-upload-result" role="status" aria-live="polite" hidden></div>
       <div class="dcard ads-table-card">
         <div class="ads-fields">
           <label>Search schemes<input type="search" id="scheme-search" placeholder="ID or name"></label>
@@ -2344,7 +2350,7 @@
 <script src="../js/ads.js?v=20261130c"></script>
 <script src="../js/demand-boost.js?v=20261201e"></script>
 <script src="../js/ads-insights.js?v=20261201b"></script>
-<script src="../js/discount-schemes.js?v=20261123e"></script>
+<script src="../js/discount-schemes.js?v=20261228u"></script>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin=""></script>
 <script src="../js/india-festivals.js?v=20261124a"></script>
 <script src="../js/onboarding.js?v=20261124a"></script>
