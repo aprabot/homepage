@@ -226,7 +226,9 @@
       const el=document.getElementById(id); if(!el)return;
       el.classList.remove('ov-loading'); el.removeAttribute('aria-busy');
     });
-    ovPickHorizon(document.querySelector('#ovHorizonSeg button[data-w="'+ovHorizon+'"]')||document.querySelector('#ovHorizonSeg button.active'));
+    ovLimitHorizons();
+    ovPickHorizon(document.querySelector('#ovHorizonSeg button[data-w="'+ovHorizon+'"]:not(:disabled)')
+      ||[...document.querySelectorAll('#ovHorizonSeg button:not(:disabled)')].pop());
 
     // Top SKUs by volume for the Overview list and Forecast SKU picker.
     const rows=Object.keys(DATA.skus).map(a=>{
@@ -307,6 +309,21 @@
   // week actual/forecast slice, and redraws the trend chart's window to
   // match. Not just a CSS/active-state toggle. Exposed on window since
   // it's invoked from an inline onclick= in dashboard/index.html.
+  // A horizon longer than the plan's weeks would repeat the shorter one's
+  // numbers, so it is switched off: kept only if the next shorter horizon
+  // doesn't already cover every week of history and forecast.
+  function ovLimitHorizons(){
+    const buttons=[...document.querySelectorAll('#ovHorizonSeg button')];
+    const bt=DATA.backtestWeeks??DATA.weeks.length, ahead=DATA.weeks.length-bt, span=Math.max(bt,ahead);
+    const note='This plan has '+bt+' weeks of actual sales and a '+ahead+'-week forecast';
+    buttons.forEach((b,i)=>{
+      const shorter=i?+buttons[i-1].dataset.w:0;
+      const off=ovHasForecast()&&shorter>=span;
+      b.disabled=off;
+      b.title=off?note+', so '+b.dataset.w+'W shows the same as '+shorter+'W.':'';
+    });
+  }
+
   window.ovPickHorizon=function(btn){
     if(!btn||!window.DATA)return;
     const n=+btn.dataset.w;
