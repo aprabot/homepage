@@ -1848,3 +1848,6 @@
 #dashboard .scheme-upload-result[hidden]{display:none}
 #dashboard .scheme-upload-result.is-error{border-color:rgba(211,84,84,.55)}
 #dashboard .scheme-upload-result ul{margin:6px 0 0;padding-left:18px}
+
+/* Scenarios: marketing spend with nothing uploaded */
+#dashboard #scenarioMarketingSpend.is-unavailable summary::after{content:" · not available";color:var(--muted);font-weight:400}
