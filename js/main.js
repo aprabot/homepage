@@ -153,20 +153,13 @@
   const nf=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':String(Math.round(n));
   const nfFull=n=>Math.round(n).toLocaleString();
 
-  // Per-week + overall WAPE for an a/f pair. e, when the plan has it, is each week's error
-  // summed per day (per SKU x day, or SKU x postal code x day), which replaces |a-f| of the week.
+  // Per-week + overall WAPE for an a/f pair. e, when given, is each week's error already added
+  // up per SKU (all SKUs at one postal code), in place of |a-f| of the summed week.
   function seriesWape(a,f,e){
-    const err=i=>Array.isArray(e)&&Number.isFinite(e[i])?e[i]:Math.abs(a[i]-f[i]);
+    const err=i=>e&&Number.isFinite(e[i])?e[i]:Math.abs(a[i]-f[i]);
     const w=a.map((av,i)=>(av!=null&&av>0)?100*err(i)/av:null);
     let num=0,den=0; a.forEach((av,i)=>{if(av!=null){num+=err(i);den+=av;}});
     return {w, overall: den?100*num/den:null};
-  }
-  // Daily error of all SKUs at one postal code: the plan's own total, else the SKUs' lists added up.
-  function zipErrors(d,parts,zip){
-    const own=d.byZip?.[zip]?.e;
-    if(Array.isArray(own))return own;
-    if(!parts.length||!parts.every(p=>Array.isArray(p.e)))return undefined;
-    return parts[0].e.map((_,i)=>parts.reduce((s,p)=>s+(Number.isFinite(p.e[i])?p.e[i]:0),0));
   }
   function forecastZipSeries(skuId,zip){
     if(skuId!=='ALL')return DATA.skus[skuId]?.byZip?.[zip];
@@ -179,7 +172,9 @@
       }));
       return totals;
     };
-    return {a:sumWeeks('a'),f:sumWeeks('f'),e:zipErrors(DATA,matches,zip)};
+    // Error per SKU x postal code x week, so one SKU's miss isn't hidden by another's.
+    const e=DATA.weeks.map((_,i)=>matches.reduce((s,m)=>Number.isFinite(m.a?.[i])?s+Math.abs(m.a[i]-(m.f?.[i]||0)):s,0));
+    return {a:sumWeeks('a'),f:sumWeeks('f'),e};
   }
 
   function getSeries(sel){
@@ -192,19 +187,7 @@
       return {...o,w:r.w,name:(skuId==='ALL'?'All SKUs':skuId)+' · '+zip,overall:r.overall};
     }
     const o=DATA.skus[sel]; if(!o) return null;
-    const r=seriesWape(o.a,o.f,o.e); return {a:o.a,f:o.f,w:r.w,name:sel,overall:r.overall};
-  }
-
-  // Real trailing-window WAPE over the backtest's actual weeks, via the
-  // existing seriesWape(a,f). "Trailing N weeks" means the N weeks ending
-  // at the backtest/forecast boundary (DATA.backtestWeeks) — the only
-  // weeks with real actuals — not an arbitrary slice of the 104-week
-  // array (most of which is forecast-only with a:null).
-  function trailingWape(n){
-    const bt=DATA.backtestWeeks||DATA.weeks.length;
-    const st=Math.max(0,bt-n);
-    const a=DATA.all.a.slice(st,bt), f=DATA.all.f.slice(st,bt);
-    return seriesWape(a,f,DATA.all.e?.slice(st,bt)).overall;
+    const r=seriesWape(o.a,o.f); return {a:o.a,f:o.f,w:r.w,name:sel,overall:r.overall};
   }
 
   // Error per SKU and week over the last n weeks of actuals, as in "Backtest
@@ -243,7 +226,7 @@
     // Top SKUs by volume for the Overview list and Forecast SKU picker.
     const rows=Object.keys(DATA.skus).map(a=>{
       const o=DATA.skus[a], vol=o.a.reduce((s,x)=>s+(x||0),0);
-      return {a, vol, wape:seriesWape(o.a,o.f,o.e).overall};
+      return {a, vol, wape:seriesWape(o.a,o.f).overall};
     }).filter(r=>r.vol>0&&r.wape!=null).sort((x,y)=>y.vol-x.vol);
 
     // Overview movers: top six by volume.
@@ -315,7 +298,7 @@
   }
 
   // Overview Time Horizon toggle (4W/12W/52W) — genuinely recomputes the
-  // WAPE KPI chip via trailingWape()/seriesWape() on the real trailing-N-
+  // WAPE KPI chip via skuLevelWape() on the real trailing-N-
   // week actual/forecast slice, and redraws the trend chart's window to
   // match. Not just a CSS/active-state toggle. Exposed on window since
   // it's invoked from an inline onclick= in dashboard/index.html.
@@ -356,7 +339,7 @@
     const noForecast='Your forecast couldn’t be loaded';
     const used=Math.min(n,DATA.backtestWeeks||DATA.weeks.length);
     put('ovKpiWapeNote',!has?noForecast:w==null?'No actuals to compare with yet'
-      :'Error per SKU per day over '+used+' weeks of actuals · lower is better');
+      :'Average error per SKU over '+used+' weeks of actuals · lower is better');
     // Forecast units for the weeks ahead (as on Forecasts), not units already sold.
     const ahead=has?Math.min(n,DATA.weeks.length-(DATA.backtestWeeks??DATA.weeks.length)):0;
     const period=ahead>0?fclyPeriod(DATA.all,ahead):{units:null,prior:null,change:null};
@@ -486,7 +469,7 @@
   };
 
   // Per-SKU WAPE over the trailing fclyHorizon actual weeks (mirrors
-  // trailingWape() above, but scoped to one SKU's a/f arrays instead of
+  // skuLevelWape() above, but scoped to one SKU's a/f arrays instead of
   // DATA.all) — the results table's WAPE column needs per-row numbers,
   // not just the one aggregate KPI chip.
   function fclySkuTrailingWape(o,n){
@@ -575,7 +558,7 @@
     setTxt('fclyUnitsDetail',period.units==null?'Forecast units unavailable':
       (comparison?span+' · last year '+nfFull(period.prior):span+' · no last-year data')+(horizon?' · '+horizon:''));
 
-    const w=series===DATA.all?trailingWape(fclyHorizon):fclySkuTrailingWape(series,fclyHorizon);
+    const w=series===DATA.all?skuLevelWape(DATA,fclyHorizon):fclySkuTrailingWape(series,fclyHorizon);
     kpi('fclyKpiWape',w==null?'—':w.toFixed(1)+'%',w==null);
 
     let rows=fclyBuildRows(skuId,zip,weekCount);
@@ -811,7 +794,7 @@
     if(cbStats)return cbStats;
     const rows=Object.keys(DATA.skus).map(a=>{
       const o=DATA.skus[a], vol=o.a.reduce((s,x)=>s+(x||0),0);
-      return {a,vol,wape:seriesWape(o.a,o.f,o.e).overall};
+      return {a,vol,wape:seriesWape(o.a,o.f).overall};
     }).filter(r=>r.vol>0&&r.wape!=null);
     const byVol=[...rows].sort((x,y)=>y.vol-x.vol);
     const sig=rows.filter(r=>r.vol>=5000);           // only "meaningful" volume for best/worst

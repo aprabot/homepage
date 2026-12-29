@@ -379,39 +379,6 @@ def _round_hierarchy(zip_week):
     return z.drop(columns='fi')
 
 
-def _daily_errors(bt_days, act, bt_zip, shares):
-    """Absolute error per day, summed by week: per SKU x postal code, and per SKU (postal codes added up first).
-
-    bt_days: asin, site_code, ship_day, week, f (the backtest forecast, before rounding).
-    act: sales rows in the backtest weeks (asin, postal_code, ship_day, week, units).
-    bt_zip: the same forecast split over postal codes by week. Most postal code x days sell nothing, and
-    there the error is the forecast itself, so only days with sales are worked out one by one:
-    error = forecast for the week + sum over days with sales of (|actual - forecast| - forecast).
-    Returns ({(asin, postal, week): error}, {(asin, week): error}).
-    """
-    import pandas as pd
-    a_day = act.groupby(['asin', 'postal_code', 'ship_day', 'week'], as_index=False)['units'].sum()
-
-    f_sku = bt_days.groupby(['asin', 'ship_day', 'week'])['f'].sum()
-    a_sku = a_day.groupby(['asin', 'ship_day', 'week'])['units'].sum()
-    both = pd.concat([f_sku, a_sku], axis=1).fillna(0)
-    sku_err = (both['units'] - both['f']).abs().groupby(level=['asin', 'week']).sum().to_dict()
-
-    # Each postal code's share of a SKU at a site, as _split_to_postal hands it out (site in place of week).
-    pairs = bt_days[['asin', 'site_code']].drop_duplicates().assign(f=1.0)
-    pairs['week'] = pairs['site_code']
-    share = _split_to_postal(pairs, shares).rename(columns={'week': 'site_code', 'f': 'share'})
-    sold = a_day.merge(share, on=['asin', 'postal_code'], how='left')
-    sold = sold.merge(bt_days[['asin', 'site_code', 'ship_day', 'f']], on=['asin', 'site_code', 'ship_day'], how='left')
-    sold['f'] = sold['f'].fillna(0) * sold['share'].fillna(0)
-    sold = sold.groupby(['asin', 'postal_code', 'ship_day', 'week'], as_index=False).agg(a=('units', 'first'), f=('f', 'sum'))
-    sold['adj'] = (sold['a'] - sold['f']).abs() - sold['f']
-    adj = sold.groupby(['asin', 'postal_code', 'week'])['adj'].sum()
-    zip_err = pd.concat([bt_zip.groupby(['asin', 'postal_code', 'week'])['f'].sum(), adj], axis=1).fillna(0)
-    zip_err = (zip_err['f'] + zip_err['adj']).clip(lower=0).to_dict()
-    return zip_err, sku_err
-
-
 def _weekly(df, value):
     out = df.copy()
     out['week'] = out['ship_day'].dt.to_period('W-SUN').dt.start_time
@@ -423,8 +390,7 @@ def build_result(forecast, backtest, sales, as_of, levers=None, own_codes=False)
 
     forecast, backtest: SKU, postal_code (= site code), ship_day, forecast_units (+ actual_units).
     sales: the normalized sales file (asin, postal_code = customer postal code, site_code).
-    Returns (result, volume_error, anon). Error figures are per SKU and day (see _daily_errors); the
-    weekly lists 'e' carry them so the dashboard can work out WAPE for any SKU and postal code.
+    Returns (result, volume_error, anon). Error figures are computed per SKU, as the old converter did.
     """
     import pandas as pd
     levers = levers or {}
@@ -435,26 +401,21 @@ def build_result(forecast, backtest, sales, as_of, levers=None, own_codes=False)
     widx = {w: i for i, w in enumerate(weeks)}
     n, nb = len(weeks), len(hist_weeks)
 
-    def site_days(df):
+    def site_frame(df):
         d = df.rename(columns={'SKU': 'asin', 'postal_code': 'site_code'})
         d['asin'] = d['asin'].astype(str).str.strip()
         d['site_code'] = d['site_code'].astype(str).str.strip()
-        d['f'] = pd.to_numeric(d['forecast_units'], errors='coerce').fillna(0)
-        d = _weekly(d, 'f')
-        return d.groupby(['asin', 'site_code', 'ship_day', 'week'], as_index=False)['f'].sum()
+        d = _weekly(d, 'forecast_units')
+        return d.groupby(['asin', 'site_code', 'week'], as_index=False)['forecast_units'].sum().rename(
+            columns={'forecast_units': 'f'})
 
-    def site_frame(days):
-        return days.groupby(['asin', 'site_code', 'week'], as_index=False)['f'].sum()
-
-    fut = site_frame(site_days(forecast))
+    fut = site_frame(forecast)
     fut = fut[fut['week'].isin(fut_weeks)]
-    bt_days = site_days(backtest)
-    bt_days = bt_days[bt_days['week'].isin(hist_weeks)]
-    bt = site_frame(bt_days)
+    bt = site_frame(backtest)
+    bt = bt[bt['week'].isin(hist_weeks)]
 
     fut_zip = _split_to_postal(fut, _postal_shares(sales, as_of))
-    bt_shares = _postal_shares(sales, train_end)
-    bt_zip = _split_to_postal(bt, bt_shares)
+    bt_zip = _split_to_postal(bt, _postal_shares(sales, train_end))
 
     capped_units = None
     if 'unit_cap' in levers:
@@ -475,7 +436,6 @@ def build_result(forecast, backtest, sales, as_of, levers=None, own_codes=False)
     act = act[act['week'].isin(hist_weeks)]
     zip_a = act.groupby(['asin', 'postal_code', 'week'], as_index=False)['units'].sum().rename(columns={'units': 'a'})
     zip_a['a'] = zip_a['a'].round().astype('int64')
-    zip_err, sku_err = _daily_errors(bt_days, act, bt_zip, bt_shares)
 
     rank = pd.concat([zip_a.groupby('asin')['a'].sum().rename('a'),
                       zip_f.groupby('asin')['f'].sum().rename('f')], axis=1).fillna(0)
@@ -515,7 +475,7 @@ def build_result(forecast, backtest, sales, as_of, levers=None, own_codes=False)
         zips_of.setdefault(asin, set()).add(postal)
     all_a = [0] * nb + [None] * (n - nb)
     all_f = [0] * n
-    abserr = [0.0] * nb
+    abserr = [0] * nb
     for asin, sku in anon.items():
         a = a_sku.get(asin, list(blank_a))
         f = f_sku.get(asin, list(blank_f))
@@ -525,9 +485,8 @@ def build_result(forecast, backtest, sales, as_of, levers=None, own_codes=False)
             # Postal codes with no unit in any week are left out: a site's forecast is spread over
             # every postal code it serves, and listing all of them made the file 30 MB.
             if any(v for v in za if v) or any(zf):
-                by_zip[p] = {'a': za, 'f': zf, 'e': [round(zip_err.get((asin, p, w_), 0.0), 2) for w_ in hist_weeks]}
-        e = [round(sku_err.get((asin, w_), 0.0), 2) for w_ in hist_weeks]
-        entry = {'a': a, 'f': f, 'e': e, 'byZip': by_zip}
+                by_zip[p] = {'a': za, 'f': zf}
+        entry = {'a': a, 'f': f, 'byZip': by_zip}
         for field, values in amounts.items():
             v = values.get(asin)
             if v is not None and 0 <= v < float('inf'):
@@ -537,13 +496,8 @@ def build_result(forecast, backtest, sales, as_of, levers=None, own_codes=False)
             all_f[i] += f[i]
             if i < nb:
                 all_a[i] += a[i]
-                abserr[i] += e[i]
+                abserr[i] += abs(a[i] - f[i])
 
-    # All SKUs at one postal code, including the SKUs left out of byZip above (their forecast is a
-    # fraction of a unit, but it still counts as error).
-    zip_totals = {}
-    for (asin, p, week), e in zip_err.items():
-        zip_totals.setdefault(p, [0.0] * nb)[widx[week]] += e
     tot_a = sum(all_a[:nb])
     w = [round(100 * abserr[i] / all_a[i], 2) if all_a[i] else 0.0 for i in range(nb)] + [None] * (n - nb)
     overall = round(100 * sum(abserr) / tot_a, 2) if tot_a else 0.0
@@ -554,9 +508,8 @@ def build_result(forecast, backtest, sales, as_of, levers=None, own_codes=False)
         'backtestWeeks': nb,
         'cappedUnits': round(capped_units) if capped_units is not None else None,
         'model': 'pipeline',
-        'all': {'a': all_a, 'f': all_f, 'w': w, 'e': [round(x, 2) for x in abserr]},
+        'all': {'a': all_a, 'f': all_f, 'w': w},
         'skus': skus,
-        'byZip': {p: {'e': [round(x, 2) for x in v]} for p, v in sorted(zip_totals.items())},
     }
     return result, volume_error, anon
 

@@ -50,8 +50,11 @@
         return known.length ? known.reduce(function (x, y) { return x + y; }, 0) : null;
       });
     };
-    var own = d.byZip && d.byZip[code] && d.byZip[code].e;
-    return { a: sum('a'), f: sum('f'), e: Array.isArray(own) ? own : parts.every(function (p) { return Array.isArray(p.e); }) ? sum('e') : undefined };
+    // Error per SKU x postal code x week, so one SKU's miss isn't hidden by another's.
+    var e = d.weeks.map(function (_, i) {
+      return parts.reduce(function (s, p) { return finite((p.a || [])[i]) ? s + Math.abs(p.a[i] - ((p.f || [])[i] || 0)) : s; }, 0);
+    });
+    return { a: sum('a'), f: sum('f'), e: e };
   }
 
   function seriesOf(d, id, code) {
