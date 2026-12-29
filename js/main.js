@@ -263,7 +263,7 @@
   // Overview page — same visual language as the real Forecasts chart
   // (mint actual, dashed signal-green forecast) but no axis-2/WAPE line,
   // hover, or legend toggle, since it's a glance-and-click-through widget.
-  // Window width follows the Time Horizon toggle (ovHorizon: 12/26/52) so
+  // Window width follows the Time Horizon toggle (ovHorizon: 4/12/52) so
   // picking a horizon visibly changes how much trailing-actual + forward
   // data is plotted, not just the WAPE number next to it.
   function drawOverviewTrend(){
@@ -314,7 +314,7 @@
     }
   }
 
-  // Overview Time Horizon toggle (12W/26W/52W) — genuinely recomputes the
+  // Overview Time Horizon toggle (4W/12W/52W) — genuinely recomputes the
   // WAPE KPI chip via trailingWape()/seriesWape() on the real trailing-N-
   // week actual/forecast slice, and redraws the trend chart's window to
   // match. Not just a CSS/active-state toggle. Exposed on window since
@@ -322,8 +322,8 @@
   // A horizon longer than the plan's weeks would repeat the shorter one's
   // numbers, so it is switched off: kept only if the next shorter horizon
   // doesn't already cover every week of history and forecast.
-  // Used by Overview (data-w, "12W") and Forecasts (data-h, "12 weeks"). Forecasts is about the weeks
-  // ahead, so there a horizon is off once the shorter one shows the whole forecast.
+  // Used by Overview (data-w, "12W") and Forecasts (data-h, "12 weeks"). Both are about the weeks
+  // ahead, so a horizon is off once the shorter one shows the whole forecast.
   function limitHorizons(selector,key,name,forwardOnly){
     const buttons=[...document.querySelectorAll(selector+' button')];
     const bt=DATA.backtestWeeks??DATA.weeks.length, ahead=DATA.weeks.length-bt, span=forwardOnly&&ahead>0?ahead:Math.max(bt,ahead);
@@ -335,7 +335,7 @@
       b.title=off?note+', so '+name(b.dataset[key])+' shows the same as '+name(shorter)+'.':'';
     });
   }
-  function ovLimitHorizons(){ limitHorizons('#ovHorizonSeg','w',n=>n+'W'); }
+  function ovLimitHorizons(){ limitHorizons('#ovHorizonSeg','w',n=>n+'W',true); }
   function fclyLimitHorizons(){
     limitHorizons('#fclyHorizonSeg','h',n=>n+' weeks',true);
     const active=document.querySelector('#fclyHorizonSeg button.active');
