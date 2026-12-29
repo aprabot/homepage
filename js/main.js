@@ -322,16 +322,24 @@
   // A horizon longer than the plan's weeks would repeat the shorter one's
   // numbers, so it is switched off: kept only if the next shorter horizon
   // doesn't already cover every week of history and forecast.
-  function ovLimitHorizons(){
-    const buttons=[...document.querySelectorAll('#ovHorizonSeg button')];
-    const bt=DATA.backtestWeeks??DATA.weeks.length, ahead=DATA.weeks.length-bt, span=Math.max(bt,ahead);
+  // Used by Overview (data-w, "12W") and Forecasts (data-h, "12 weeks"). Forecasts is about the weeks
+  // ahead, so there a horizon is off once the shorter one shows the whole forecast.
+  function limitHorizons(selector,key,name,forwardOnly){
+    const buttons=[...document.querySelectorAll(selector+' button')];
+    const bt=DATA.backtestWeeks??DATA.weeks.length, ahead=DATA.weeks.length-bt, span=forwardOnly&&ahead>0?ahead:Math.max(bt,ahead);
     const note='This plan has '+bt+' weeks of actual sales and a '+ahead+'-week forecast';
     buttons.forEach((b,i)=>{
-      const shorter=i?+buttons[i-1].dataset.w:0;
+      const shorter=i?+buttons[i-1].dataset[key]:0;
       const off=ovHasForecast()&&shorter>=span;
       b.disabled=off;
-      b.title=off?note+', so '+b.dataset.w+'W shows the same as '+shorter+'W.':'';
+      b.title=off?note+', so '+name(b.dataset[key])+' shows the same as '+name(shorter)+'.':'';
     });
+  }
+  function ovLimitHorizons(){ limitHorizons('#ovHorizonSeg','w',n=>n+'W'); }
+  function fclyLimitHorizons(){
+    limitHorizons('#fclyHorizonSeg','h',n=>n+' weeks',true);
+    const active=document.querySelector('#fclyHorizonSeg button.active');
+    if(active&&active.disabled)fclyPickHorizon([...document.querySelectorAll('#fclyHorizonSeg button:not(:disabled)')].pop());
   }
 
   window.ovPickHorizon=function(btn){
@@ -453,6 +461,7 @@
     new ResizeObserver(()=>drawChart()).observe(document.getElementById('forecastChart'));
 
     initFcly();
+    fclyLimitHorizons();
     selectSku('');
   }
 
