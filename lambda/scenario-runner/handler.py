@@ -408,13 +408,6 @@ def transform_to_weekly(tsv_path, future_tsv_path=None, raw_history_path=None, l
                  .agg(a=('actual_units', 'sum'), f=('forecast_units', 'sum')))
     wk_asin_zip = (df.groupby(['ASIN', 'postal_code', 'week'], as_index=False)
                      .agg(a=('actual_units', 'sum'), f=('forecast_units', 'sum')))
-    # WAPE is taken per day, not per week: |actual - forecast| of each SKU x postal code x day,
-    # summed by week. All postal codes together are added up to SKU x day before the difference.
-    err = (df['actual_units'] - df['forecast_units']).abs()
-    zip_err = err.groupby([df['ASIN'], df['postal_code'].astype(str), df['week']]).sum().to_dict()
-    sku_day = df.groupby(['ASIN', 'ship_day', 'week'])[['actual_units', 'forecast_units']].sum()
-    sku_err = ((sku_day['actual_units'] - sku_day['forecast_units']).abs()
-               .groupby(level=['ASIN', 'week']).sum().to_dict())
 
     weeks = sorted(wk_asin['week'].unique())
     weeks_set = set(weeks)
@@ -544,11 +537,9 @@ def transform_to_weekly(tsv_path, future_tsv_path=None, raw_history_path=None, l
                 for w, row in zfsub.iterrows():
                     i = widx[w]
                     zf[i] = round(float(row['f']))
-            by_zip[str(zip_code)] = {'a': za, 'f': zf,
-                                     'e': [round(float(zip_err.get((asin, str(zip_code), pd.Timestamp(w)), 0.0)), 2) for w in weeks]}
+            by_zip[str(zip_code)] = {'a': za, 'f': zf}
 
-        sku_entry = {'a': a, 'f': f, 'e': [round(float(sku_err.get((asin, pd.Timestamp(w)), 0.0)), 2) for w in weeks],
-                     'byZip': by_zip}
+        sku_entry = {'a': a, 'f': f, 'byZip': by_zip}
         for field, values in historical_amounts.items():
             value = values.get(asin)
             if value is not None and 0 <= value < float('inf'):
@@ -557,23 +548,22 @@ def transform_to_weekly(tsv_path, future_tsv_path=None, raw_history_path=None, l
 
     all_a = [None] * n
     all_f = [None] * n
+    all_abserr = [0.0] * backtest_week_count
     backtest_a_by_week = [0.0] * backtest_week_count
     for _, row in wk_asin.iterrows():
         i = widx[row['week']]
         all_a[i] = (all_a[i] or 0) + row['a']
         all_f[i] = (all_f[i] or 0) + row['f']
+        all_abserr[i] += abs(row['a'] - row['f'])
         backtest_a_by_week[i] += row['a']
     if future_wk_asin is not None:
         for _, row in future_wk_asin.iterrows():
             i = widx[row['week']]
             all_f[i] = (all_f[i] or 0) + row['f']
 
-    all_e = [0.0] * backtest_week_count
-    for (asin, w), e in sku_err.items():
-        all_e[widx[w]] += e
-    all_w = [round(100 * all_e[i] / backtest_a_by_week[i], 2) if backtest_a_by_week[i] else 0.0
+    all_w = [round(100 * all_abserr[i] / backtest_a_by_week[i], 2) if backtest_a_by_week[i] else 0.0
              for i in range(backtest_week_count)] + [None] * len(future_weeks)
-    overall_wape = round(100 * sum(all_e) / sum(backtest_a_by_week), 2) if sum(backtest_a_by_week) else 0.0
+    overall_wape = round(100 * sum(all_abserr) / sum(backtest_a_by_week), 2) if sum(backtest_a_by_week) else 0.0
     tot_a = sum(backtest_a_by_week)
     tot_f_backtest = sum(all_f[i] for i in range(backtest_week_count))
     volume_error = round(100 * (tot_f_backtest - tot_a) / tot_a, 2) if tot_a else 0.0
@@ -587,7 +577,6 @@ def transform_to_weekly(tsv_path, future_tsv_path=None, raw_history_path=None, l
             'a': [round(x) if x is not None else None for x in all_a],
             'f': [round(x) if x is not None else None for x in all_f],
             'w': all_w,
-            'e': [round(x, 2) for x in all_e],
         },
         'skus': skus,
     }, volume_error, anon
