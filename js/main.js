@@ -345,14 +345,14 @@
     const period=ahead>0?fclyPeriod(DATA.all,ahead):{units:null,prior:null,change:null};
     put('ovKpiUnits',period.units==null?'—':nf(period.units));
     put('ovKpiUnitsNote',!has?noForecast:period.units==null?'No forecast weeks ahead'
-      :'Next '+ahead+' weeks'+(period.prior>0?' · last year '+nf(period.prior)+fclyPriorNote(period,ahead):' · no last-year data'));
+      :'Next '+ahead+' weeks'+(period.prior!=null?' · '+fclyLast(ahead)+' '+nf(period.prior)+fclyPriorNote(period,ahead):''));
     const delta=document.getElementById('ovKpiUnitsDelta');
     if(delta){
       const c=period.change, up=c!=null&&c>=0.05, down=c!=null&&c<=-0.05;
       delta.hidden=c==null;
       delta.dataset.direction=up?'up':down?'down':'flat';
-      delta.textContent=c==null?'':(up?'▲ ':down?'▼ ':'')+Math.abs(c).toFixed(1)+'% vs last year';
-      delta.setAttribute('aria-label',c==null?'':(up?'Up ':down?'Down ':'Unchanged, ')+Math.abs(c).toFixed(1)+'% versus last year');
+      delta.textContent=c==null?'':(up?'▲ ':down?'▼ ':'')+Math.abs(c).toFixed(1)+'% vs '+fclyLast(ahead);
+      delta.setAttribute('aria-label',c==null?'':(up?'Up ':down?'Down ':'Unchanged, ')+Math.abs(c).toFixed(1)+'% versus the '+fclyLast(ahead));
     }
     const rows=ahead>0?fclyBuildRows('ALL','',ahead):[];
     const revenue=fclyPricing(rows,'avgPrice'), discount=fclyPricing(rows,'avgDiscount');
@@ -478,24 +478,26 @@
     return seriesWape(o.a.slice(st,bt),o.f.slice(st,bt),o.e?.slice(st,bt)).overall;
   }
 
-  // Last year's units on the same weeks. A week counts once all SKUs together have last-year data
-  // there; a SKU with nothing that week sold nothing. Weeks before the sales history began are left
-  // out of both sides of the change, so it compares the same weeks.
-  function lastYearOf(d,series,i){
-    const v=series.lastYear?.[i];
+  // Actual units in the weeks just before the forecast, as many as the horizon (last 4 weeks for
+  // 4 weeks ahead). A SKU with no entry in a week that has actuals sold nothing. With fewer weeks of
+  // actuals than the horizon, both sides of the change use only that many weeks.
+  function pastUnits(d,series,i){
+    const v=series.a?.[i];
     if(Number.isFinite(v))return v;
-    return Array.isArray(series.lastYear)&&series!==d.all&&Number.isFinite(d.all.lastYear?.[i])?0:null;
+    return series!==d.all&&Number.isFinite(d.all.a?.[i])?0:null;
   }
   function fclyPeriod(series, weekCount){
     const start=DATA.backtestWeeks??DATA.weeks.length;
     const f=series.f?.slice(start,start+weekCount)||[];
     const units=weekCount>0&&f.length===weekCount&&f.every(Number.isFinite)?f.reduce((s,v)=>s+v,0):null;
-    let prior=0,same=0,weeks=0;
-    f.forEach((v,k)=>{const p=lastYearOf(DATA,series,start+k); if(p!=null){prior+=p;same+=v;weeks++;}});
-    if(units==null||!weeks)return {units,prior:null,change:null,priorWeeks:0};
-    return {units,prior,change:prior>0?100*(same-prior)/prior:null,priorWeeks:weeks};
+    const k=Math.min(weekCount,start);
+    const past=Array.from({length:k},(_,j)=>pastUnits(DATA,series,start-k+j));
+    if(units==null||!k||past.some(v=>v==null))return {units,prior:null,change:null,priorWeeks:0};
+    const prior=past.reduce((s,v)=>s+v,0), same=f.slice(0,k).reduce((s,v)=>s+v,0);
+    return {units,prior,change:prior>0?100*(same-prior)/prior:null,priorWeeks:k};
   }
-  const fclyPriorNote=(p,n)=>p.priorWeeks&&p.priorWeeks<n?' ('+p.priorWeeks+' of '+n+' weeks)':'';
+  const fclyPriorNote=(p,n)=>p.priorWeeks&&p.priorWeeks<n?' (only '+p.priorWeeks+' weeks of actuals)':'';
+  const fclyLast=n=>'last '+n+' week'+(n===1?'':'s');
 
   function fclyPricing(rows,field){
     if(!rows.length||rows.some(row=>row.units==null))return null;
@@ -520,7 +522,8 @@
       // historical average selling price (null when either is missing).
       const price=DATA.skus[id]?.avgPrice;
       const revenue=period.units!=null&&Number.isFinite(price)?period.units*price:null;
-      return [{sku:id,...period,revenue,wape:fclySkuTrailingWape(series,fclyHorizon)}];
+      const product=DATA.products?.[id];
+      return [{sku:id,...period,revenue,channel:(product?.channels||[]).join(', '),category:product?.category||''}];
     });
   }
 
@@ -561,10 +564,12 @@
     kpi('fclyKpiUnits',period.units==null?'—':nfFull(period.units),period.units==null);
     const delta=document.getElementById('fclyYoY');
     delta.hidden=!comparison;
-    delta.textContent=comparison?fclyChange(period.change)+' vs LY':'';
+    delta.textContent=comparison?fclyChange(period.change)+' vs '+fclyLast(weekCount||fclyHorizon):'';
+    const head=document.getElementById('fclyPriorHead');
+    if(head)head.textContent='Last '+(weekCount||fclyHorizon)+' weeks';
     delta.dataset.direction=period.change>0?'up':period.change<0?'down':'';
     setTxt('fclyUnitsDetail',period.units==null?'Forecast units unavailable':
-      (comparison?span+' · last year '+nfFull(period.prior)+fclyPriorNote(period,weekCount):span+' · no last-year data')+(horizon?' · '+horizon:''));
+      (period.prior!=null?span+' · '+fclyLast(weekCount)+' '+nfFull(period.prior)+fclyPriorNote(period,weekCount):span)+(horizon?' · '+horizon:''));
 
     const w=series===DATA.all?skuLevelWape(DATA,fclyHorizon):fclySkuTrailingWape(series,fclyHorizon);
     kpi('fclyKpiWape',w==null?'—':w.toFixed(1)+'%',w==null);
@@ -577,6 +582,13 @@
     setTxt('fclyRevenueDetail',revenue==null?'Price data unavailable':'Estimated from historical prices');
     kpi('fclyKpiDiscount',discount==null?'—':discount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),discount==null);
     setTxt('fclyDiscountDetail',discount==null?'Discount data unavailable':'Historical average, weighted by forecast units');
+    // Channel and Category narrow the table only; the cards above stay on the SKU / ZIP choice.
+    const channel=document.getElementById('fclyChannelFilter')?.value||'';
+    const category=document.getElementById('fclyCategoryFilter')?.value||'';
+    if(channel||category)rows=rows.filter(r=>{
+      const p=DATA.products?.[r.sku];
+      return (!channel||(p?.channels||[]).includes(channel))&&(!category||p?.category===category);
+    });
     rows.sort((a,b)=>{
       const av=a[fclySort.key],bv=b[fclySort.key];
       const dir=fclySort.dir==='asc'?1:-1;
@@ -615,24 +627,40 @@
     const body=document.getElementById('fclyResultsBody');
     if(!body)return;
     if(!rows.length){
-      body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted);font-family:var(--body)">No SKUs match your current filter.</td></tr>';
+      body.innerHTML='<tr><td colspan="'+(fclyHasProducts()?7:5)+'" style="text-align:center;padding:24px;color:var(--muted);font-family:var(--body)">No SKUs match your current filter.</td></tr>';
       return;
     }
     const cell=(value,text,cls)=>`<td class="fcly-number${value==null?' ov-dim':cls?' '+cls:''}">${value==null?'—':text}</td>`;
+    const attr=text=>fclyHasProducts()?`<td class="fcly-attr${text?'':' ov-dim'}">${text?escHtml(text):'—'}</td>`:'';
     body.innerHTML=rows.map(r=>
-      `<tr><th scope="row" class="skucell">${escHtml(r.sku)}</th>`+
+      `<tr><th scope="row" class="skucell">${escHtml(r.sku)}</th>`+attr(r.channel)+attr(r.category)+
       cell(r.units,r.units==null?'':nfFull(r.units))+
       cell(r.prior,r.prior==null?'':nfFull(r.prior))+
       (r.prior===0&&r.units>0?cell('new','New'):cell(r.change,fclyChange(r.change),r.change>0?'fc-up':r.change<0?'fc-down':''))+
       cell(r.revenue,r.revenue==null?'':window.apraRupees(r.revenue))+
-      cell(r.wape,r.wape==null?'':r.wape.toFixed(1)+'%')+
       '</tr>'
     ).join('');
+  }
+
+  const fclyHasProducts=()=>!!(window.DATA&&DATA.products&&Object.keys(DATA.products).length);
+  // Channel and Category filters, from the organization's product file (hidden without one).
+  function initFclyProducts(){
+    const on=fclyHasProducts(), items=on?Object.values(DATA.products):[];
+    document.querySelectorAll('#fclyResultsTable th.fcly-attr').forEach(th=>{th.hidden=!on;});
+    [['fclyChannelFilter','fclyChannelWrap','All channels',items.flatMap(p=>p.channels||[])],
+     ['fclyCategoryFilter','fclyCategoryWrap','All categories',items.map(p=>p.category).filter(Boolean)]].forEach(([id,wrap,all,values])=>{
+      const sel=document.getElementById(id); if(!sel)return;
+      const list=[...new Set(values)].sort((a,b)=>a.localeCompare(b));
+      sel.replaceChildren(new Option(all,''),...list.map(v=>new Option(v,v)));
+      document.getElementById(wrap).hidden=!on||!list.length;
+      if(!sel.dataset.bound){sel.dataset.bound='1';sel.addEventListener('change',()=>{fclyPage=1;fclyRender();});}
+    });
   }
 
   function initFcly(){
     const skuSel=document.getElementById('fclySkuFilter');
     if(!skuSel)return; // this tab's markup isn't on the current page
+    initFclyProducts();
     skuSel.innerHTML='<option value="ALL">All SKUs</option>'+
       Object.keys(DATA.skus).sort().map(id=>`<option value="${id}">${id}</option>`).join('');
     skuSel.addEventListener('change',e=>{
@@ -646,7 +674,7 @@
       th.addEventListener('click',()=>{
         const key=th.dataset.sortKey;
         if(fclySort.key===key)fclySort.dir=fclySort.dir==='asc'?'desc':'asc';
-        else{fclySort.key=key;fclySort.dir=(key==='sku'||key==='wape')?'asc':'desc';}
+        else{fclySort.key=key;fclySort.dir=(key==='sku'||key==='channel'||key==='category')?'asc':'desc';}
         fclyPage=1;
         fclyRender();
       });

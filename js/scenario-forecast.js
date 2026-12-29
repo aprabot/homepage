@@ -182,13 +182,16 @@
     var s = seriesOf(run, id, code), from = start(run);
     if (!s) return null;
     var units = total(s.f.slice(from, from + count));
-    // Last year on the same weeks: weeks before the sales history began are left out of both sides,
-    // and a SKU with nothing in a week that has data sold nothing.
-    var prior = null, same = 0;
-    if (Array.isArray(s.lastYear) && units != null) {
-      for (var i = from; i < from + count; i++) {
-        var p = finite(s.lastYear[i]) ? s.lastYear[i] : s !== run.all && finite((run.all.lastYear || [])[i]) ? 0 : null;
-        if (p != null) { prior = (prior || 0) + p; same += s.f[i]; }
+    // Actual units in the same number of weeks just before the forecast (fewer if there are fewer
+    // weeks of actuals, and then the change uses that many forecast weeks too).
+    var prior = null, same = null, k = Math.min(count, from);
+    if (units != null && k > 0) {
+      prior = 0; same = 0;
+      for (var j = 0; j < k; j++) {
+        var i = from - k + j;
+        var p = finite((s.a || [])[i]) ? s.a[i] : s !== run.all && finite((run.all.a || [])[i]) ? 0 : null;
+        if (p == null) { prior = null; break; }
+        prior += p; same += s.f[from + j];
       }
     }
     var plan = total(planOnWeeks(planSeries(id, code), run.weeks.slice(from, from + count), from));
@@ -240,6 +243,7 @@
 
   function table() {
     var count = weeksAhead(run, horizon);
+    if (el('scfPriorHead')) el('scfPriorHead').textContent = 'Last ' + (count || horizon) + ' weeks';
     var rows = (sku === 'ALL' ? Object.keys(run.skus) : [sku]).map(function (id) { return figures(id, zip, count); }).filter(Boolean);
     var dir = sort.dir === 'asc' ? 1 : -1;
     rows.sort(function (x, y) {
