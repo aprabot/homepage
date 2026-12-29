@@ -187,7 +187,7 @@
         { name: '# Zip codes', text: count('zips'), lastWhy: noYear, lastNote: 'Zip codes that bought in the same weeks last year' },
         { name: 'Forecast units, ' + span, text: count('units'), lastWhy: noYear, lastNote: 'Units sold in the same weeks last year',
           vs: function (f) { return f.other ? null : change(f.units, f.planUnits); } }] },
-      { group: 'accuracy', title: 'Accuracy (WAPE)', sub: 'Lower is better', rows: [12, 24].filter(function (w) { return s >= w; }).map(function (w) { return { name: 'Last ' + w + ' weeks', w: w }; })
+      { group: 'accuracy', title: 'Accuracy (WAPE)', sub: 'Lower is better', rows: [12, 24].filter(function (w) { return s >= w; }).map(function (w) { return { name: 'First ' + w + ' weeks after training', w: w }; })
         .concat([{ name: s < 52 ? 'All ' + s + ' weeks of actuals' : 'Full year', w: s < 52 ? Infinity : 52 }]).map(function (r) {
           r.text = function (f) {
             if (!f.wape) return null;

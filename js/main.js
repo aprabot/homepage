@@ -191,10 +191,12 @@
   // WAPE of all SKUs added up per week, over the last n weeks of actuals (all.w is the total's
   // weekly error; see _total_wape in the APIs).
   function skuLevelWape(d,n){
-    const bt=d.backtestWeeks??d.weeks.length, st=Math.max(0,bt-n);
-    if(st===0&&Number.isFinite(d.overallWape))return d.overallWape;
+    // The first n backtest weeks: forecast 1..n weeks after training, the same distance ahead as the
+    // n forecast weeks the horizon shows (the last weeks were forecast furthest ahead).
+    const bt=d.backtestWeeks??d.weeks.length, end=Math.min(n,bt);
+    if(end===bt&&Number.isFinite(d.overallWape))return d.overallWape;
     let error=0,sold=0;
-    for(let i=st;i<bt;i++){
+    for(let i=0;i<end;i++){
       const a=d.all.a[i], w=d.all.w?.[i];
       if(Number.isFinite(a)&&Number.isFinite(w)){error+=a*w;sold+=a;}
     }
@@ -336,7 +338,7 @@
     const noForecast='Your forecast couldn’t be loaded';
     const used=Math.min(n,DATA.backtestWeeks||DATA.weeks.length);
     put('ovKpiWapeNote',!has?noForecast:w==null?'No actuals to compare with yet'
-      :'All SKUs added up, over '+used+' weeks of actuals · lower is better');
+      :'All SKUs added up, first '+used+' weeks after training · lower is better');
     // Forecast units for the weeks ahead (as on Forecasts), not units already sold.
     const ahead=has?Math.min(n,DATA.weeks.length-(DATA.backtestWeeks??DATA.weeks.length)):0;
     const period=ahead>0?fclyPeriod(DATA.all,ahead):{units:null,prior:null,change:null};
@@ -470,9 +472,8 @@
   // DATA.all) — the results table's WAPE column needs per-row numbers,
   // not just the one aggregate KPI chip.
   function fclySkuTrailingWape(o,n){
-    const bt=DATA.backtestWeeks||DATA.weeks.length;
-    const st=Math.max(0,bt-n);
-    return seriesWape(o.a.slice(st,bt),o.f.slice(st,bt),o.e?.slice(st,bt)).overall;
+    const bt=DATA.backtestWeeks||DATA.weeks.length, end=Math.min(n,bt);
+    return seriesWape(o.a.slice(0,end),o.f.slice(0,end),o.e?.slice(0,end)).overall;
   }
 
   // Actual units in the weeks just before the forecast, as many as the horizon (last 4 weeks for
