@@ -854,7 +854,8 @@ def _comparison_history(raw_path, weeks, anon):
     priors = [pd.Timestamp(week) - pd.Timedelta(days=364) for week in weeks]
     present = [week >= start and week + pd.Timedelta(days=6) <= end and week in covered for week in priors]
     totals = [round(float(covered[week])) if known else None for week, known in zip(priors, present)]
-    skus = {sku: [round(float(by_product[str(asin), week])) if (known and (str(asin), week) in by_product) else None
+    # A week with sales data where the SKU sold nothing is 0, not unknown.
+    skus = {sku: [round(float(by_product.get((str(asin), week), 0))) if known else None
                   for week, known in zip(priors, present)] for asin, sku in anon.items()}
     return totals, skus
 
