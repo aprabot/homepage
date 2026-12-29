@@ -153,10 +153,20 @@
   const nf=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(0)+'K':String(Math.round(n));
   const nfFull=n=>Math.round(n).toLocaleString();
 
-  function seriesWape(a,f){            // per-week + overall WAPE for an a/f pair
-    const w=a.map((av,i)=>(av!=null&&av>0)?100*Math.abs(av-f[i])/av:null);
-    let num=0,den=0; a.forEach((av,i)=>{if(av!=null){num+=Math.abs(av-f[i]);den+=av;}});
+  // Per-week + overall WAPE for an a/f pair. e, when the plan has it, is each week's error
+  // summed per day (per SKU x day, or SKU x postal code x day), which replaces |a-f| of the week.
+  function seriesWape(a,f,e){
+    const err=i=>Array.isArray(e)&&Number.isFinite(e[i])?e[i]:Math.abs(a[i]-f[i]);
+    const w=a.map((av,i)=>(av!=null&&av>0)?100*err(i)/av:null);
+    let num=0,den=0; a.forEach((av,i)=>{if(av!=null){num+=err(i);den+=av;}});
     return {w, overall: den?100*num/den:null};
+  }
+  // Daily error of all SKUs at one postal code: the plan's own total, else the SKUs' lists added up.
+  function zipErrors(d,parts,zip){
+    const own=d.byZip?.[zip]?.e;
+    if(Array.isArray(own))return own;
+    if(!parts.length||!parts.every(p=>Array.isArray(p.e)))return undefined;
+    return parts[0].e.map((_,i)=>parts.reduce((s,p)=>s+(Number.isFinite(p.e[i])?p.e[i]:0),0));
   }
   function forecastZipSeries(skuId,zip){
     if(skuId!=='ALL')return DATA.skus[skuId]?.byZip?.[zip];
@@ -169,7 +179,7 @@
       }));
       return totals;
     };
-    return {a:sumWeeks('a'),f:sumWeeks('f')};
+    return {a:sumWeeks('a'),f:sumWeeks('f'),e:zipErrors(DATA,matches,zip)};
   }
 
   function getSeries(sel){
@@ -178,11 +188,11 @@
       const [skuId,zip]=sel.split('|');
       const o=forecastZipSeries(skuId,zip);
       if(!o) return null;
-      const r=seriesWape(o.a,o.f);
+      const r=seriesWape(o.a,o.f,o.e);
       return {...o,w:r.w,name:(skuId==='ALL'?'All SKUs':skuId)+' · '+zip,overall:r.overall};
     }
     const o=DATA.skus[sel]; if(!o) return null;
-    const r=seriesWape(o.a,o.f); return {a:o.a,f:o.f,w:r.w,name:sel,overall:r.overall};
+    const r=seriesWape(o.a,o.f,o.e); return {a:o.a,f:o.f,w:r.w,name:sel,overall:r.overall};
   }
 
   // Real trailing-window WAPE over the backtest's actual weeks, via the
@@ -194,7 +204,7 @@
     const bt=DATA.backtestWeeks||DATA.weeks.length;
     const st=Math.max(0,bt-n);
     const a=DATA.all.a.slice(st,bt), f=DATA.all.f.slice(st,bt);
-    return seriesWape(a,f).overall;
+    return seriesWape(a,f,DATA.all.e?.slice(st,bt)).overall;
   }
 
   // Error per SKU and week over the last n weeks of actuals, as in "Backtest
@@ -233,7 +243,7 @@
     // Top SKUs by volume for the Overview list and Forecast SKU picker.
     const rows=Object.keys(DATA.skus).map(a=>{
       const o=DATA.skus[a], vol=o.a.reduce((s,x)=>s+(x||0),0);
-      return {a, vol, wape:seriesWape(o.a,o.f).overall};
+      return {a, vol, wape:seriesWape(o.a,o.f,o.e).overall};
     }).filter(r=>r.vol>0&&r.wape!=null).sort((x,y)=>y.vol-x.vol);
 
     // Overview movers: top six by volume.
@@ -338,7 +348,7 @@
     const noForecast='Your forecast couldn’t be loaded';
     const used=Math.min(n,DATA.backtestWeeks||DATA.weeks.length);
     put('ovKpiWapeNote',!has?noForecast:w==null?'No actuals to compare with yet'
-      :'Average error per SKU over '+used+' weeks of actuals · lower is better');
+      :'Error per SKU per day over '+used+' weeks of actuals · lower is better');
     // Forecast units for the weeks ahead (as on Forecasts), not units already sold.
     const ahead=has?Math.min(n,DATA.weeks.length-(DATA.backtestWeeks??DATA.weeks.length)):0;
     const period=ahead>0?fclyPeriod(DATA.all,ahead):{units:null,prior:null,change:null};
@@ -473,7 +483,7 @@
   function fclySkuTrailingWape(o,n){
     const bt=DATA.backtestWeeks||DATA.weeks.length;
     const st=Math.max(0,bt-n);
-    return seriesWape(o.a.slice(st,bt),o.f.slice(st,bt)).overall;
+    return seriesWape(o.a.slice(st,bt),o.f.slice(st,bt),o.e?.slice(st,bt)).overall;
   }
 
   function fclyPeriod(series, weekCount){
@@ -792,7 +802,7 @@
     if(cbStats)return cbStats;
     const rows=Object.keys(DATA.skus).map(a=>{
       const o=DATA.skus[a], vol=o.a.reduce((s,x)=>s+(x||0),0);
-      return {a,vol,wape:seriesWape(o.a,o.f).overall};
+      return {a,vol,wape:seriesWape(o.a,o.f,o.e).overall};
     }).filter(r=>r.vol>0&&r.wape!=null);
     const byVol=[...rows].sort((x,y)=>y.vol-x.vol);
     const sig=rows.filter(r=>r.vol>=5000);           // only "meaningful" volume for best/worst

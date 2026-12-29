@@ -50,7 +50,8 @@
         return known.length ? known.reduce(function (x, y) { return x + y; }, 0) : null;
       });
     };
-    return { a: sum('a'), f: sum('f') };
+    var own = d.byZip && d.byZip[code] && d.byZip[code].e;
+    return { a: sum('a'), f: sum('f'), e: Array.isArray(own) ? own : parts.every(function (p) { return Array.isArray(p.e); }) ? sum('e') : undefined };
   }
 
   function seriesOf(d, id, code) {
@@ -185,7 +186,7 @@
     var first = Math.max(0, from - horizon);
     return { sku: id, units: units, plan: plan, vsPlan: change(units, plan), prior: prior, change: change(units, prior),
              revenue: units == null ? null : skuRevenue(run, id, code, ahead, prices.scenario),
-             wape: seriesWape(s.a.slice(first, from), s.f.slice(first, from)).overall };
+             wape: seriesWape(s.a.slice(first, from), s.f.slice(first, from), s.e && s.e.slice(first, from)).overall };
   }
 
   function pct(v) { return v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(1) + '%'; }
@@ -200,7 +201,7 @@
     var from = hasForward ? fcBacktest.from(full ? 0 : edge - context, edge, visible.a) : Math.max(0, length - horizon);
     var shown = function (values) { return hasForward ? fcBacktest.past(values.slice(from, end), edge - from) : values.slice(from, end); };
     var weeks = run.weeks.slice(from, end);
-    var w = shown(s.w || seriesWape(s.a, s.f).w);
+    var w = shown(s.w || seriesWape(s.a, s.f, s.e).w);
     var a = s.a.slice(from, end), f = shown(s.f);
     var plan = planOnWeeks(planSeries(sku, zip), weeks, from);
     el('scfLegend').querySelectorAll('.lgd-item').forEach(function (item) {
@@ -218,7 +219,7 @@
     var s = seriesOf(run, sku, zip);
     var name = sku === 'ALL' ? 'All SKUs' : sku;
     el('scfName').textContent = zip ? name + ' · ' + zip : name;
-    var overall = sku === 'ALL' && !zip ? run.overallWape : seriesWape(s.a, s.f).overall;
+    var overall = sku === 'ALL' && !zip ? run.overallWape : seriesWape(s.a, s.f, s.e).overall;
     el('scfWape').textContent = overall == null ? '—' : overall.toFixed(2) + '%';
     el('scfSku').value = sku === 'ALL' ? '' : sku;
     el('scfSkuFilter').value = sku;
