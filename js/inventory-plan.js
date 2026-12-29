@@ -244,7 +244,10 @@
       var rank = { red: 3, amber: 2, nostock: 1, nodata: 1, green: 0 };
       if (rank[r.status] > rank[g.status]) g.status = r.status;
     });
-    return Object.keys(out).sort().map(function (k) { return out[k]; });
+    // Biggest requirement first (at the first date), so the stock that matters is on top.
+    var first = res.points.length ? iso(res.points[0]) : null;
+    var need = function (g) { var r = first && g.rows[first]; return r && r.required != null ? r.required : -1; };
+    return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return need(b) - need(a) || (a.sku < b.sku ? -1 : 1); });
   }
 
   function summary(res, run) {
@@ -258,12 +261,17 @@
       t.dataset.tone = tone || '';
     };
     var units = short.reduce(function (a, g) { return a + Math.round(g.worst); }, 0);
+    var p0 = res.points.length ? iso(res.points[0]) : null, needed = 0, any = false;
+    res.rows.forEach(function (r) { if (r.point === p0 && r.required != null) { needed += r.required; any = true; } });
+    tile('invKpiNeed', any ? whole(needed) : '—', any ? res.cover + ' days of demand from ' + label(res.points[0]) + ' · ' + pct(state.level) : p0 ? 'Past the forecast' : 'Pick a date', '');
     tile('invKpiShort', known ? String(short.length) : '—', known ? 'of ' + groups.length : 'Needs a stock file', short.length ? 'risk' : known ? 'good' : '');
     tile('invKpiUnits', known ? whole(units) : '—', known ? 'largest shortfall per SKU' : 'Needs a stock file', '');
     tile('invKpiLate', known ? String(late.length) : '—', known ? (late.length ? 'order today' : 'none') : 'Needs a stock file', late.length ? 'risk' : '');
     tile('invKpiNext', !known ? '—' : due ? label(due) : late.length ? 'Today' : 'None', !known ? 'Needs a stock file' : due ? 'order-by date' : late.length ? 'all due orders are late' : 'nothing to order', '');
+    var how = 'Stock needed on each date = forecast demand for the ' + res.cover + ' days after it (' + res.lead + ' lead time + ' + state.review + ' review)' +
+      (state.level === 'P50' ? '' : ', raised to the ' + pct(state.level) + ' service level') + '. Shortfall = stock needed − stock projected for that date.';
     el('invPlanSum').textContent = !res.points.length ? 'Pick a date from today on.' : !known
-      ? 'Required stock only: there is no stock file, so shortfalls can’t be worked out. Upload one above.' : '';
+      ? how + ' There is no stock file, so only stock needed is shown. Upload one above.' : how;
   }
 
   function orderCell(g) {
@@ -279,11 +287,12 @@
     if (!r) { td.textContent = '—'; return td; }
     td.dataset.s = r.status;
     td.dataset.point = r.point;
-    td.title = label(parse(r.point)) + ': ' + STATUS[r.status] + (r.required != null ? ', required ' + whole(r.required) : '') + (r.projected != null ? ', projected ' + whole(r.projected) : '');
+    td.title = label(parse(r.point)) + ': ' + STATUS[r.status] + (r.required != null ? ', stock needed ' + whole(r.required) : '') + (r.projected != null ? ', projected ' + whole(r.projected) : '');
     if (r.days != null) td.title += ', ' + r.days.toFixed(1) + ' days of cover';
-    if (r.short > 0) td.append(node('b', '', '−' + whole(r.short)));
-    else if (r.status === 'green') { var tick = node('span', '', '✓'); tick.setAttribute('aria-label', 'Covered'); td.append(tick); }
-    else td.append(node('span', 'inv-dim', r.status === 'nodata' ? 'Past forecast' : '—'));
+    if (r.required == null) { td.append(node('span', 'inv-dim', 'Past forecast')); return td; }
+    td.append(node('span', 'inv-need', whole(r.required)));
+    if (r.short > 0) td.append(node('b', '', '−' + whole(r.short) + ' short'));
+    else if (r.status === 'green') td.append(node('small', 'inv-ok', '✓ covered'));
     return td;
   }
 
@@ -307,7 +316,7 @@
     if (state.view === 'sku') {
       var hr = node('tr');
       hr.append(th('SKU'), th('Warehouse'), th('On hand', 'n'));
-      res.points.forEach(function (t) { hr.append(th(label(t), 'n')); });
+      res.points.forEach(function (t) { var c = th('', 'n'); c.append('Need ' + label(t)); c.title = 'Stock needed on ' + label(t) + ': forecast demand for the next ' + res.cover + ' days at ' + pct(state.level); hr.append(c); });
       hr.append(th('To order', 'n'), th('Order by'));
       head.replaceChildren(hr);
       body.replaceChildren.apply(body, [].concat.apply([], groups.map(function (g) {
@@ -329,7 +338,7 @@
       })));
     } else {
       var h2 = node('tr');
-      ['Date', 'SKU', 'Warehouse', 'Required', 'Projected', 'Shortfall', 'Cover days', 'Order by', 'Status'].forEach(function (t, i) { h2.append(th(t, i > 2 && i < 7 ? 'n' : '')); });
+      ['Date', 'SKU', 'Warehouse', 'Stock needed', 'Projected', 'Shortfall', 'Cover days', 'Order by', 'Status'].forEach(function (t, i) { h2.append(th(t, i > 2 && i < 7 ? 'n' : '')); });
       head.replaceChildren(h2);
       var rows = res.rows.filter(function (r) { return groups.some(function (g) { return g.sku === r.sku; }); });
       body.replaceChildren.apply(body, rows.map(function (r) {
@@ -397,12 +406,12 @@
       steps.append(li);
     };
     var u = r.uplift[state.level];
-    step('Demand to cover', r.cover + ' days from ' + label(t) + ' (' + r.lead + ' lead time + ' + state.review + ' review)' +
+    step('Stock needed', 'Forecast demand for ' + r.cover + ' days from ' + label(t) + ' (' + r.lead + ' lead time + ' + state.review + ' review)' +
       (state.level === 'P50' ? '' : ', ×' + u.toFixed(2) + ' for ' + pct(state.level) + ' from ' + (r.uplift.own ? 'this SKU’s' : 'all SKUs’') + ' backtest errors'), num(r.required));
     if (r.held) {
       step('Projected stock on ' + label(t), whole(r.held.present) + ' on hand' + (state.undated && r.undated ? ' + ' + whole(r.undated) + ' in transit and on order, arriving ' + label(r.arrive) : '') +
         ' − median demand from ' + label(res.from), num(r.projected));
-      step('Shortfall', 'Required − projected', r.short == null ? '—' : whole(r.short), true);
+      step('Shortfall', 'Stock needed − projected', r.short == null ? '—' : whole(r.short), true);
       step('Order by', r.lead + '-day lead time before ' + label(t), r.short > 0 ? (r.late ? 'Today' : label(r.orderBy)) : 'Not needed', true);
     } else step('Projected stock', 'Needs a stock file with this SKU', '—');
     p.append(head, chart(res, run, r.sku), tabs, steps);
@@ -436,7 +445,7 @@
       '<text x="6" y="' + (H - 5) + '">' + label(first) + '</text><text x="' + (W - 6) + '" y="' + (H - 5) + '" text-anchor="end">' + label(end) + '</text></svg>';
     wrap.innerHTML = svg;
     var key = node('div', 'inv-chart-key');
-    key.append(node('span', 'k-proj', 'Projected'), node('span', 'k-need', 'Required (' + pct(state.level) + ')'), node('span', 'k-gap', 'Shortfall'));
+    key.append(node('span', 'k-proj', 'Projected'), node('span', 'k-need', 'Stock needed (' + pct(state.level) + ')'), node('span', 'k-gap', 'Shortfall'));
     wrap.append(key);
     return wrap;
   }
