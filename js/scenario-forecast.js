@@ -182,12 +182,19 @@
     var s = seriesOf(run, id, code), from = start(run);
     if (!s) return null;
     var units = total(s.f.slice(from, from + count));
-    var prior = total((s.lastYear || []).slice(from, from + count));
-    if ((s.lastYear || []).slice(from, from + count).length < count) prior = null;
+    // Last year on the same weeks: weeks before the sales history began are left out of both sides,
+    // and a SKU with nothing in a week that has data sold nothing.
+    var prior = null, same = 0;
+    if (Array.isArray(s.lastYear) && units != null) {
+      for (var i = from; i < from + count; i++) {
+        var p = finite(s.lastYear[i]) ? s.lastYear[i] : s !== run.all && finite((run.all.lastYear || [])[i]) ? 0 : null;
+        if (p != null) { prior = (prior || 0) + p; same += s.f[i]; }
+      }
+    }
     var plan = total(planOnWeeks(planSeries(id, code), run.weeks.slice(from, from + count), from));
     var ahead = run.weeks.map(function (_, i) { return i; }).slice(from, from + count);
     var first = Math.max(0, from - horizon);
-    return { sku: id, units: units, plan: plan, vsPlan: change(units, plan), prior: prior, change: change(units, prior),
+    return { sku: id, units: units, plan: plan, vsPlan: change(units, plan), prior: prior, change: change(same, prior),
              revenue: units == null ? null : skuRevenue(run, id, code, ahead, prices.scenario),
              wape: seriesWape(s.a.slice(first, from), s.f.slice(first, from), s.e && s.e.slice(first, from)).overall };
   }
