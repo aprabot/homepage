@@ -243,22 +243,55 @@ def run_backtest(event, context, h):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def _weather_ready_key(h, org, as_of, part):
+    """Marker of models trained with this weather file, or None when the organization has none."""
+    try:
+        tag = h.s3.head_object(Bucket=h.BUCKET, Key=f'orgs/{org}/raw/weather.tsv')['ETag'].strip('"')
+    except Exception:
+        return None
+    return f'orgs/{org}/scenarios/model_ready/{as_of.date()}_weather_{tag}_{part}.json'
+
+
+def _weather_models_ready(h, org, as_of, function_name):
+    """True once both weather models of this data are trained; otherwise start the training jobs.
+
+    Weather adds model features, so the models trained without it cannot be reused, and training both
+    in the scenario run itself passes Lambda's 15 minutes.
+    """
+    keys = [_weather_ready_key(h, org, as_of, part) for part in ('client', 'demand')]
+    if None in keys or all(h._read_json(k) for k in keys):
+        return True
+    started = f'orgs/{org}/scenarios/model_ready/{as_of.date()}_weather_started.json'
+    if time.time() - (h._read_json(started, default={}) or {}).get('at', 0) > BACKTEST_WAIT:
+        h._write_json(started, {'at': time.time()})
+        for part in ('client', 'demand'):
+            h.lam.invoke(FunctionName=function_name, InvocationType='Event',
+                         Payload=json.dumps({'job': 'pipeline_train', 'org_id': org, 'part': part,
+                                             'weather': True}).encode())
+        print('[pipeline] weather model training started')
+    return False
+
+
 def run_train(event, context, h):
     """Job 'pipeline_train': train one model on the latest data and save it for scenarios to reuse.
 
     Training both models in one scenario run can pass Lambda's 15 minutes (12 minutes on a laptop),
-    so each model trains in its own invocation, with the same options as a scenario without weather.
+    so each model trains in its own invocation, with the same options as a scenario, with or without
+    weather ('weather': true in the event).
     """
     started = time.time()
     org, part = event['org_id'], event['part']
+    weather = bool(event.get('weather'))
     work = _new_workdir()
     try:
-        paths, as_of = _prepare_inputs(h.s3, h.BUCKET, org, work, need_inventory=part == 'client')
+        paths, as_of = _prepare_inputs(h.s3, h.BUCKET, org, work, need_inventory=part == 'client', weather=weather)
         models = os.path.join(work, 'models')
         prefix = f'orgs/{org}/scenarios/models/'
         had = _sync_models_down(h.s3, h.BUCKET, prefix, models)
         common = ['--as-of', str(as_of.date()), '--discount', '--model-dir', models, '--sales', paths['sales'],
                   '--sku-site-file', os.path.join(work, 'sku_site_day.tsv'), '--outdir', os.path.join(work, 'out')]
+        if weather:
+            common += ['--weather', paths['weather']]
         py = [sys.executable, '-u']
         if part == 'client':
             _run(py + [os.path.join(PIPELINE_DIR, 'baseline.py'), 'forecast', '--receipts-file', paths['receipts'],
@@ -267,7 +300,10 @@ def run_train(event, context, h):
             _run(py + [os.path.join(PIPELINE_DIR, 'demand.py'), 'forecast', '--first-day', str(CLIENT_DAYS + 1),
                        '--horizon', str(HORIZON_DAYS)] + common, work, started, 'demand model training')
         _sync_models_up(h.s3, h.BUCKET, prefix, models, had)
-        return {'status': 'trained', 'part': part}
+        ready = _weather_ready_key(h, org, as_of, part) if weather else None
+        if ready:
+            h._write_json(ready, {'at': time.time()})
+        return {'status': 'trained', 'part': part, 'weather': weather}
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -545,6 +581,9 @@ def run_scenario(event, context, h):
         config = h._read_json(f'orgs/{org_id}/scenarios/{scenario_id}/config.json') or {}
         paths, as_of = _prepare_inputs(h.s3, h.BUCKET, org_id, work, weather=weather)
         backtest = _load_backtest(h, org_id, as_of, work, context)
+        if weather and not _weather_models_ready(h, org_id, as_of, context.function_name):
+            raise ValueError('The weather models for this data are being trained. Run this scenario again '
+                             'in about 20 minutes.')
 
         models = os.path.join(work, 'models')
         model_prefix = f'orgs/{org_id}/scenarios/models/'
