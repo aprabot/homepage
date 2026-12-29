@@ -151,6 +151,32 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _total_wape(result):
+    """Headline WAPE with all SKUs added up per week, so one SKU's miss can offset another's.
+
+    overallWape and all.w become that figure; skuWape keeps the error per SKU and week (used to
+    flag SKUs far worse than the rest). A result that already has skuWape is left as it is.
+    """
+    if not isinstance(result, dict) or 'skuWape' in result or not isinstance(result.get('all'), dict):
+        return result
+    a, f = result['all'].get('a') or [], result['all'].get('f') or []
+    nb = result.get('backtestWeeks')
+    nb = len(a) if nb is None else nb
+    num = den = 0.0
+    w = []
+    for i, actual in enumerate(a):
+        if i < nb and actual is not None:
+            err = abs(actual - (f[i] if i < len(f) and f[i] is not None else 0))
+            num, den = num + err, den + actual
+            w.append(round(100 * err / actual, 2) if actual else 0.0)
+        else:
+            w.append(None)
+    result['skuWape'] = result.get('overallWape')
+    result['overallWape'] = round(100 * num / den, 2) if den else 0.0
+    result['all']['w'] = w
+    return result
+
+
 def _resp(status, body):
     return {'statusCode': status, 'headers': {**CORS, 'Content-Type': 'application/json'},
             'body': json.dumps(body)}
@@ -650,7 +676,7 @@ DEFAULT_INPUT_FILENAME = 'apra-default-input.tsv'
 
 
 def get_result(org, scenario_id):
-    result = _read_json(f'orgs/{org}/scenarios/{scenario_id}/result.json')
+    result = _total_wape(_read_json(f'orgs/{org}/scenarios/{scenario_id}/result.json'))
     if result is None:
         return _resp(404, {'error': 'result not found (scenario may still be running or failed)'})
 

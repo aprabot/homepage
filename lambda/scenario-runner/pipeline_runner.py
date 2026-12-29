@@ -569,6 +569,7 @@ def run_scenario(event, context, h):
         sales = _normalize_sales(paths['sales'])
         own_codes = model_settings(h.s3, h.BUCKET, org_id).get('sku_codes') == 'own'
         result, volume_error, anon = build_result(forecast, backtest, sales, as_of, levers, own_codes)
+        h._total_wape(result)
 
         previous, previous_skus = h._comparison_history(paths['sales'], result['weeks'], anon)
         result['all']['lastYear'] = previous

@@ -172,9 +172,7 @@
       }));
       return totals;
     };
-    // Error per SKU x postal code x week, so one SKU's miss isn't hidden by another's.
-    const e=DATA.weeks.map((_,i)=>matches.reduce((s,m)=>Number.isFinite(m.a?.[i])?s+Math.abs(m.a[i]-(m.f?.[i]||0)):s,0));
-    return {a:sumWeeks('a'),f:sumWeeks('f'),e};
+    return {a:sumWeeks('a'),f:sumWeeks('f')};
   }
 
   function getSeries(sel){
@@ -190,9 +188,8 @@
     const r=seriesWape(o.a,o.f); return {a:o.a,f:o.f,w:r.w,name:sel,overall:r.overall};
   }
 
-  // Error per SKU and week over the last n weeks of actuals, as in "Backtest
-  // WAPE" on Forecasts and Scenarios. (On the all-SKU total, one SKU's
-  // over-forecast hides another's under-forecast.)
+  // WAPE of all SKUs added up per week, over the last n weeks of actuals (all.w is the total's
+  // weekly error; see _total_wape in the APIs).
   function skuLevelWape(d,n){
     const bt=d.backtestWeeks??d.weeks.length, st=Math.max(0,bt-n);
     if(st===0&&Number.isFinite(d.overallWape))return d.overallWape;
@@ -231,7 +228,7 @@
 
     // Overview movers: top six by volume.
     const moversHtml=rows.slice(0,6).map(r=>{
-      const good=r.wape<=DATA.overallWape;
+      const good=r.wape<=(DATA.skuWape??DATA.overallWape);
       return `<li data-sku="${r.a}"><div><div class="nmx">${r.a}</div><div class="sku">${nfFull(r.vol)} units · 2024</div></div>`+
              `<span class="chg ${good?'up':'down'}">${r.wape.toFixed(1)}%</span></li>`;
     }).join('');
@@ -339,7 +336,7 @@
     const noForecast='Your forecast couldn’t be loaded';
     const used=Math.min(n,DATA.backtestWeeks||DATA.weeks.length);
     put('ovKpiWapeNote',!has?noForecast:w==null?'No actuals to compare with yet'
-      :'Average error per SKU over '+used+' weeks of actuals · lower is better');
+      :'All SKUs added up, over '+used+' weeks of actuals · lower is better');
     // Forecast units for the weeks ahead (as on Forecasts), not units already sold.
     const ahead=has?Math.min(n,DATA.weeks.length-(DATA.backtestWeeks??DATA.weeks.length)):0;
     const period=ahead>0?fclyPeriod(DATA.all,ahead):{units:null,prior:null,change:null};

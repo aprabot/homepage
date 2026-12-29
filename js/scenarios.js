@@ -1769,7 +1769,7 @@
     var wapeOutliers = [];
     var weeks = result.weeks || [];
     var n = result.backtestWeeks || 0;
-    var overallWape = result.overallWape || 0;
+    var overallWape = (result.skuWape != null ? result.skuWape : result.overallWape) || 0;
 
     Object.keys(result.skus).forEach(function (skuId) {
       var o = result.skus[skuId];
@@ -1956,7 +1956,7 @@
     } else {
       if (anomalies.wapeOutliers.length) {
         bodyHtml += '<div><div class="srow-label" style="margin-bottom:6px">Unreliable SKUs ' +
-          '<span class="dsubtle" style="margin:0;font-weight:400">— WAPE far above this scenario\'s overall ' + result.overallWape.toFixed(1) + '%</span></div>' +
+          '<span class="dsubtle" style="margin:0;font-weight:400">— WAPE far above this scenario\'s per-SKU average of ' + (result.skuWape != null ? result.skuWape : result.overallWape).toFixed(1) + '%</span></div>' +
           '<div class="table-wrap"><table class="dtable"><thead><tr><th>SKU</th><th>SKU WAPE</th></tr></thead><tbody>' +
           anomalies.wapeOutliers.slice(0, 5).map(function (x) {
             return '<tr><td class="skucell">' + x.sku + '</td><td><span class="pill risk">' + x.skuWape.toFixed(1) + '%</span></td></tr>';
@@ -2088,7 +2088,7 @@
       ' (' + diffPct.toFixed(2) + '% difference).');
 
     // 5. Per-SKU WAPE outliers — SKUs scoring far worse than the overall number.
-    var overall = result.overallWape || 0;
+    var overall = (result.skuWape != null ? result.skuWape : result.overallWape) || 0;
     var outliers = [];
     skuIds.forEach(function (id) {
       var o = skus[id], vol = 0, num = 0;

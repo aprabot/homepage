@@ -836,6 +836,32 @@ def _build_ad_spend_tsv(org_id, raw_path, out_path, levers=None):
     return True
 
 
+def _total_wape(result):
+    """Headline WAPE with all SKUs added up per week, so one SKU's miss can offset another's.
+
+    overallWape and all.w become that figure; skuWape keeps the error per SKU and week (used to
+    flag SKUs far worse than the rest). A result that already has skuWape is left as it is.
+    """
+    if not isinstance(result, dict) or 'skuWape' in result or not isinstance(result.get('all'), dict):
+        return result
+    a, f = result['all'].get('a') or [], result['all'].get('f') or []
+    nb = result.get('backtestWeeks')
+    nb = len(a) if nb is None else nb
+    num = den = 0.0
+    w = []
+    for i, actual in enumerate(a):
+        if i < nb and actual is not None:
+            err = abs(actual - (f[i] if i < len(f) and f[i] is not None else 0))
+            num, den = num + err, den + actual
+            w.append(round(100 * err / actual, 2) if actual else 0.0)
+        else:
+            w.append(None)
+    result['skuWape'] = result.get('overallWape')
+    result['overallWape'] = round(100 * num / den, 2) if den else 0.0
+    result['all']['w'] = w
+    return result
+
+
 def _comparison_history(raw_path, weeks, anon):
     import pandas as pd
 
@@ -1136,6 +1162,7 @@ def handler(event, context):
             os.path.join(OUTDIR, 'backtest_2025.tsv'),
             os.path.join(OUTDIR, 'forecast_output.tsv'),
             raw_history_path=RAW_INPUT, levers=levers)
+        _total_wape(result_json)
 
         # Lets chat-api trace the currently-live forecast/latest.json (a
         # verbatim copy of a completed scenario's result.json, written by
