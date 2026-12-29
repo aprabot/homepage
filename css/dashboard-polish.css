@@ -1162,7 +1162,7 @@
 [data-theme="light"] #dashboard .inv-more-body{background:#fff;box-shadow:0 18px 40px -14px rgba(17,19,24,.25)}
 #dashboard .inv-more-body .inv-num input{width:100%}
 #dashboard .inv-point-chips:empty{display:none}
-#dashboard .inv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+#dashboard .inv-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:18px}
 #dashboard .inv-kpi{display:flex;flex-direction:column;gap:3px;min-width:0;padding:16px 18px;border-radius:14px;background:rgba(255,255,255,.028)}
 [data-theme="light"] #dashboard .inv-kpi{background:#fff;box-shadow:0 1px 2px rgba(17,19,24,.04)}
 #dashboard .inv-kpi span{font-size:12.5px;color:var(--muted)}
@@ -1179,6 +1179,9 @@
 #dashboard .inv-plan-tbl th.n{text-align:right}
 #dashboard .inv-cell{text-align:right;font-variant-numeric:tabular-nums;line-height:1.25}
 #dashboard .inv-cell b{font-weight:600}
+#dashboard .inv-cell[data-s] .inv-need{display:block;font-weight:600;color:var(--text)}
+#dashboard .inv-cell b{display:block;font-size:11px}
+#dashboard .inv-cell[data-s] .inv-ok{color:var(--inv-green);font-weight:500}
 #dashboard .inv-cell small{display:block;font-size:11px;color:var(--muted)}
 #dashboard .inv-cell[data-s="red"] b{color:var(--inv-red)}
 #dashboard .inv-cell[data-s="amber"] b{color:var(--inv-amber)}
