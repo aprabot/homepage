@@ -41,7 +41,7 @@
 
   // A SKU's error over the actuals, when it is too high to lean on.
   function weakWape(base, sku) {
-    var edge = start(base), item = base.skus[sku], w = seriesWape(item.a.slice(0, edge), item.f.slice(0, edge)).overall;
+    var edge = start(base), item = base.skus[sku], w = seriesWape(item.a.slice(0, edge), item.f.slice(0, edge), item.e && item.e.slice(0, edge)).overall;
     return Number.isFinite(w) && w >= WEAK_WAPE && w >= 2 * base.overallWape ? w : null;
   }
 
