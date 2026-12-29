@@ -345,14 +345,14 @@
     const period=ahead>0?fclyPeriod(DATA.all,ahead):{units:null,prior:null,change:null};
     put('ovKpiUnits',period.units==null?'—':nf(period.units));
     put('ovKpiUnitsNote',!has?noForecast:period.units==null?'No forecast weeks ahead'
-      :'Next '+ahead+' weeks'+(period.prior>0?' · last year '+nf(period.prior)+fclyPriorNote(period,ahead):' · no last-year data'));
+      :'Next '+ahead+' weeks'+(period.prior!=null?' · '+fclyLast(ahead)+' '+nf(period.prior)+fclyPriorNote(period,ahead):''));
     const delta=document.getElementById('ovKpiUnitsDelta');
     if(delta){
       const c=period.change, up=c!=null&&c>=0.05, down=c!=null&&c<=-0.05;
       delta.hidden=c==null;
       delta.dataset.direction=up?'up':down?'down':'flat';
-      delta.textContent=c==null?'':(up?'▲ ':down?'▼ ':'')+Math.abs(c).toFixed(1)+'% vs last year';
-      delta.setAttribute('aria-label',c==null?'':(up?'Up ':down?'Down ':'Unchanged, ')+Math.abs(c).toFixed(1)+'% versus last year');
+      delta.textContent=c==null?'':(up?'▲ ':down?'▼ ':'')+Math.abs(c).toFixed(1)+'% vs '+fclyLast(ahead);
+      delta.setAttribute('aria-label',c==null?'':(up?'Up ':down?'Down ':'Unchanged, ')+Math.abs(c).toFixed(1)+'% versus the '+fclyLast(ahead));
     }
     const rows=ahead>0?fclyBuildRows('ALL','',ahead):[];
     const revenue=fclyPricing(rows,'avgPrice'), discount=fclyPricing(rows,'avgDiscount');
@@ -478,24 +478,26 @@
     return seriesWape(o.a.slice(st,bt),o.f.slice(st,bt),o.e?.slice(st,bt)).overall;
   }
 
-  // Last year's units on the same weeks. A week counts once all SKUs together have last-year data
-  // there; a SKU with nothing that week sold nothing. Weeks before the sales history began are left
-  // out of both sides of the change, so it compares the same weeks.
-  function lastYearOf(d,series,i){
-    const v=series.lastYear?.[i];
+  // Actual units in the weeks just before the forecast, as many as the horizon (last 4 weeks for
+  // 4 weeks ahead). A SKU with no entry in a week that has actuals sold nothing. With fewer weeks of
+  // actuals than the horizon, both sides of the change use only that many weeks.
+  function pastUnits(d,series,i){
+    const v=series.a?.[i];
     if(Number.isFinite(v))return v;
-    return Array.isArray(series.lastYear)&&series!==d.all&&Number.isFinite(d.all.lastYear?.[i])?0:null;
+    return series!==d.all&&Number.isFinite(d.all.a?.[i])?0:null;
   }
   function fclyPeriod(series, weekCount){
     const start=DATA.backtestWeeks??DATA.weeks.length;
     const f=series.f?.slice(start,start+weekCount)||[];
     const units=weekCount>0&&f.length===weekCount&&f.every(Number.isFinite)?f.reduce((s,v)=>s+v,0):null;
-    let prior=0,same=0,weeks=0;
-    f.forEach((v,k)=>{const p=lastYearOf(DATA,series,start+k); if(p!=null){prior+=p;same+=v;weeks++;}});
-    if(units==null||!weeks)return {units,prior:null,change:null,priorWeeks:0};
-    return {units,prior,change:prior>0?100*(same-prior)/prior:null,priorWeeks:weeks};
+    const k=Math.min(weekCount,start);
+    const past=Array.from({length:k},(_,j)=>pastUnits(DATA,series,start-k+j));
+    if(units==null||!k||past.some(v=>v==null))return {units,prior:null,change:null,priorWeeks:0};
+    const prior=past.reduce((s,v)=>s+v,0), same=f.slice(0,k).reduce((s,v)=>s+v,0);
+    return {units,prior,change:prior>0?100*(same-prior)/prior:null,priorWeeks:k};
   }
-  const fclyPriorNote=(p,n)=>p.priorWeeks&&p.priorWeeks<n?' ('+p.priorWeeks+' of '+n+' weeks)':'';
+  const fclyPriorNote=(p,n)=>p.priorWeeks&&p.priorWeeks<n?' (only '+p.priorWeeks+' weeks of actuals)':'';
+  const fclyLast=n=>'last '+n+' week'+(n===1?'':'s');
 
   function fclyPricing(rows,field){
     if(!rows.length||rows.some(row=>row.units==null))return null;
@@ -561,10 +563,12 @@
     kpi('fclyKpiUnits',period.units==null?'—':nfFull(period.units),period.units==null);
     const delta=document.getElementById('fclyYoY');
     delta.hidden=!comparison;
-    delta.textContent=comparison?fclyChange(period.change)+' vs LY':'';
+    delta.textContent=comparison?fclyChange(period.change)+' vs '+fclyLast(weekCount||fclyHorizon):'';
+    const head=document.getElementById('fclyPriorHead');
+    if(head)head.textContent='Last '+(weekCount||fclyHorizon)+' weeks';
     delta.dataset.direction=period.change>0?'up':period.change<0?'down':'';
     setTxt('fclyUnitsDetail',period.units==null?'Forecast units unavailable':
-      (comparison?span+' · last year '+nfFull(period.prior)+fclyPriorNote(period,weekCount):span+' · no last-year data')+(horizon?' · '+horizon:''));
+      (period.prior!=null?span+' · '+fclyLast(weekCount)+' '+nfFull(period.prior)+fclyPriorNote(period,weekCount):span)+(horizon?' · '+horizon:''));
 
     const w=series===DATA.all?skuLevelWape(DATA,fclyHorizon):fclySkuTrailingWape(series,fclyHorizon);
     kpi('fclyKpiWape',w==null?'—':w.toFixed(1)+'%',w==null);
