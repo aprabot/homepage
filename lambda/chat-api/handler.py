@@ -552,8 +552,34 @@ def _get_forecast_data():
     cache_key = f"forecast_data:{_CURRENT_ORG['id']}"
     if cache_key not in _cache:
         obj = s3.get_object(Bucket=BUCKET, Key=f"orgs/{_CURRENT_ORG['id']}/{KEY}")
-        _cache[cache_key] = json.loads(obj['Body'].read().decode('utf-8'))
+        _cache[cache_key] = _total_wape(json.loads(obj['Body'].read().decode('utf-8')))
     return _cache[cache_key]
+
+
+def _total_wape(result):
+    """Headline WAPE with all SKUs added up per week, so one SKU's miss can offset another's.
+
+    overallWape and all.w become that figure; skuWape keeps the error per SKU and week (used to
+    flag SKUs far worse than the rest). A result that already has skuWape is left as it is.
+    """
+    if not isinstance(result, dict) or 'skuWape' in result or not isinstance(result.get('all'), dict):
+        return result
+    a, f = result['all'].get('a') or [], result['all'].get('f') or []
+    nb = result.get('backtestWeeks')
+    nb = len(a) if nb is None else nb
+    num = den = 0.0
+    w = []
+    for i, actual in enumerate(a):
+        if i < nb and actual is not None:
+            err = abs(actual - (f[i] if i < len(f) and f[i] is not None else 0))
+            num, den = num + err, den + actual
+            w.append(round(100 * err / actual, 2) if actual else 0.0)
+        else:
+            w.append(None)
+    result['skuWape'] = result.get('overallWape')
+    result['overallWape'] = round(100 * num / den, 2) if den else 0.0
+    result['all']['w'] = w
+    return result
 
 
 def _annotation_label(explain_result):
@@ -1683,7 +1709,7 @@ def _run_data_validations(meta, result):
         f'({diff_pct:.2f}% difference).')
 
     # 5. Per-SKU WAPE outliers — SKUs scoring far worse than the overall number.
-    overall = result.get('overallWape') or 0
+    overall = result.get('skuWape', result.get('overallWape')) or 0
     outliers = []
     for sid in sku_ids:
         o = skus[sid]
@@ -1762,7 +1788,7 @@ def _detect_anomalies(result):
     backtest_misses, forward_swings, wape_outliers = [], [], []
     weeks = result.get('weeks') or []
     n = result.get('backtestWeeks', len(weeks))
-    overall_wape = result.get('overallWape', 0)
+    overall_wape = result.get('skuWape', result.get('overallWape')) or 0
 
     for sku_id, o in (result.get('skus') or {}).items():
         a, f = o.get('a') or [], o.get('f') or []
