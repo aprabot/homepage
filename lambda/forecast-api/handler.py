@@ -54,6 +54,8 @@ def _org_id(email):
 # with {"name": "Acme", "test": false, "ads": false} (ads: show the Ads menu). Lives under forecast/ because
 # this Lambda's role can already read there.
 ORG_INFO_KEY = 'forecast/org.json'
+# Optional product details for the Forecasts table: {"skus": {code: {"category": str, "channels": [str]}}}
+PRODUCTS_KEY = 'forecast/products.json'
 _TEST_ORGS = {'aprabot-internal'}
 
 
@@ -67,6 +69,25 @@ def _org_info(org_id):
         pass  # no label file: fall back to the name made from the org id
     name = str(info.get('name') or '').strip() or _org_display_name(org_id)
     return name, bool(info.get('test', org_id in _TEST_ORGS)), info.get('ads') is not False
+
+
+def _products(org_id, skus):
+    """Category and sales channels of the plan's SKUs, when the organization has a product file."""
+    try:
+        obj = s3.get_object(Bucket=BUCKET, Key=f'orgs/{org_id}/{PRODUCTS_KEY}')
+        listed = json.loads(obj['Body'].read().decode('utf-8')).get('skus') or {}
+    except Exception:
+        return None
+    out = {}
+    for code in skus:
+        item = listed.get(code)
+        if not isinstance(item, dict):
+            continue
+        category = str(item.get('category') or '').strip()[:80]
+        channels = [str(c).strip()[:80] for c in (item.get('channels') or []) if str(c).strip()][:10]
+        if category or channels:
+            out[code] = {'category': category, 'channels': channels}
+    return out or None
 
 
 def _org_display_name(org_id):
@@ -123,6 +144,9 @@ def handler(event, context):
             data = json.loads(body)
             data['org'] = org
             data['org_name'], data['org_test'], data['org_ads'] = _org_info(org)
+            products = _products(org, data.get('skus') or {})
+            if products:
+                data['products'] = products
             body = json.dumps(data)
         return {
             'statusCode': 200,

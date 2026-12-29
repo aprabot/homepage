@@ -750,6 +750,8 @@
             <div class="fcly-filters">
               <label class="fcly-filter">SKU<select id="fclySkuFilter"><option value="ALL">All SKUs</option></select></label>
               <label class="fcly-filter">ZIP code<select id="zipInput" disabled><option value="">All ZIP codes</option></select></label>
+              <label class="fcly-filter" id="fclyChannelWrap" hidden>Channel<select id="fclyChannelFilter"><option value="">All channels</option></select></label>
+              <label class="fcly-filter" id="fclyCategoryWrap" hidden>Category<select id="fclyCategoryFilter"><option value="">All categories</option></select></label>
             </div>
             <div class="fcly-table-actions">
               <span id="fclyResultsCount" aria-live="polite">Loading results…</span>
@@ -762,11 +764,12 @@
               <thead>
                 <tr>
                   <th scope="col" class="amp-sortable" data-sort-key="sku"><button type="button">SKU <span class="ov-sort-ic" aria-hidden="true">⇅</span></button></th>
+                  <th scope="col" class="amp-sortable fcly-attr" data-sort-key="channel" hidden><button type="button">Channel <span class="ov-sort-ic" aria-hidden="true">⇅</span></button></th>
+                  <th scope="col" class="amp-sortable fcly-attr" data-sort-key="category" hidden><button type="button">Category <span class="ov-sort-ic" aria-hidden="true">⇅</span></button></th>
                   <th scope="col" class="amp-sortable fcly-number" data-sort-key="units"><button type="button">Units <span class="ov-sort-ic" aria-hidden="true">⇅</span></button></th>
                   <th scope="col" class="amp-sortable fcly-number" data-sort-key="prior" title="Actual units in the same number of weeks just before the forecast"><button type="button"><span id="fclyPriorHead">Last 4 weeks</span> <span class="ov-sort-ic" aria-hidden="true">⇅</span></button></th>
                   <th scope="col" class="amp-sortable fcly-number" data-sort-key="change" title="Forecast compared with the same number of weeks just before it"><button type="button">Change <span class="ov-sort-ic" aria-hidden="true">⇅</span></button></th>
                   <th scope="col" class="amp-sortable fcly-number" data-sort-key="revenue" title="Forecast units × the SKU's historical average selling price"><button type="button">Revenue <span class="ov-sort-ic" aria-hidden="true">⇅</span></button></th>
-                  <th scope="col" class="amp-sortable fcly-number" data-sort-key="wape" title="Backtest error over the same number of weeks — lower is better"><button type="button">WAPE <span class="ov-sort-ic" aria-hidden="true">⇅</span></button></th>
                 </tr>
               </thead>
               <tbody id="fclyResultsBody">
@@ -2340,7 +2343,7 @@
 </div>
 
 <script src="../js/data.js"></script>
-<script src="../js/main.js?v=20261229e"></script>
+<script src="../js/main.js?v=20261229f"></script>
 <script src="../js/theme.js"></script>
 <script src="../js/scenario-forecast.js?v=20261229e"></script>
 <script src="../js/overview-matrix.js?v=20261127p"></script>

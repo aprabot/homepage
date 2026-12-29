@@ -522,7 +522,8 @@
       // historical average selling price (null when either is missing).
       const price=DATA.skus[id]?.avgPrice;
       const revenue=period.units!=null&&Number.isFinite(price)?period.units*price:null;
-      return [{sku:id,...period,revenue,wape:fclySkuTrailingWape(series,fclyHorizon)}];
+      const product=DATA.products?.[id];
+      return [{sku:id,...period,revenue,channel:(product?.channels||[]).join(', '),category:product?.category||''}];
     });
   }
 
@@ -581,6 +582,13 @@
     setTxt('fclyRevenueDetail',revenue==null?'Price data unavailable':'Estimated from historical prices');
     kpi('fclyKpiDiscount',discount==null?'—':discount.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}),discount==null);
     setTxt('fclyDiscountDetail',discount==null?'Discount data unavailable':'Historical average, weighted by forecast units');
+    // Channel and Category narrow the table only; the cards above stay on the SKU / ZIP choice.
+    const channel=document.getElementById('fclyChannelFilter')?.value||'';
+    const category=document.getElementById('fclyCategoryFilter')?.value||'';
+    if(channel||category)rows=rows.filter(r=>{
+      const p=DATA.products?.[r.sku];
+      return (!channel||(p?.channels||[]).includes(channel))&&(!category||p?.category===category);
+    });
     rows.sort((a,b)=>{
       const av=a[fclySort.key],bv=b[fclySort.key];
       const dir=fclySort.dir==='asc'?1:-1;
@@ -619,24 +627,40 @@
     const body=document.getElementById('fclyResultsBody');
     if(!body)return;
     if(!rows.length){
-      body.innerHTML='<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted);font-family:var(--body)">No SKUs match your current filter.</td></tr>';
+      body.innerHTML='<tr><td colspan="'+(fclyHasProducts()?7:5)+'" style="text-align:center;padding:24px;color:var(--muted);font-family:var(--body)">No SKUs match your current filter.</td></tr>';
       return;
     }
     const cell=(value,text,cls)=>`<td class="fcly-number${value==null?' ov-dim':cls?' '+cls:''}">${value==null?'—':text}</td>`;
+    const attr=text=>fclyHasProducts()?`<td class="fcly-attr${text?'':' ov-dim'}">${text?escHtml(text):'—'}</td>`:'';
     body.innerHTML=rows.map(r=>
-      `<tr><th scope="row" class="skucell">${escHtml(r.sku)}</th>`+
+      `<tr><th scope="row" class="skucell">${escHtml(r.sku)}</th>`+attr(r.channel)+attr(r.category)+
       cell(r.units,r.units==null?'':nfFull(r.units))+
       cell(r.prior,r.prior==null?'':nfFull(r.prior))+
       (r.prior===0&&r.units>0?cell('new','New'):cell(r.change,fclyChange(r.change),r.change>0?'fc-up':r.change<0?'fc-down':''))+
       cell(r.revenue,r.revenue==null?'':window.apraRupees(r.revenue))+
-      cell(r.wape,r.wape==null?'':r.wape.toFixed(1)+'%')+
       '</tr>'
     ).join('');
+  }
+
+  const fclyHasProducts=()=>!!(window.DATA&&DATA.products&&Object.keys(DATA.products).length);
+  // Channel and Category filters, from the organization's product file (hidden without one).
+  function initFclyProducts(){
+    const on=fclyHasProducts(), items=on?Object.values(DATA.products):[];
+    document.querySelectorAll('#fclyResultsTable th.fcly-attr').forEach(th=>{th.hidden=!on;});
+    [['fclyChannelFilter','fclyChannelWrap','All channels',items.flatMap(p=>p.channels||[])],
+     ['fclyCategoryFilter','fclyCategoryWrap','All categories',items.map(p=>p.category).filter(Boolean)]].forEach(([id,wrap,all,values])=>{
+      const sel=document.getElementById(id); if(!sel)return;
+      const list=[...new Set(values)].sort((a,b)=>a.localeCompare(b));
+      sel.replaceChildren(new Option(all,''),...list.map(v=>new Option(v,v)));
+      document.getElementById(wrap).hidden=!on||!list.length;
+      if(!sel.dataset.bound){sel.dataset.bound='1';sel.addEventListener('change',()=>{fclyPage=1;fclyRender();});}
+    });
   }
 
   function initFcly(){
     const skuSel=document.getElementById('fclySkuFilter');
     if(!skuSel)return; // this tab's markup isn't on the current page
+    initFclyProducts();
     skuSel.innerHTML='<option value="ALL">All SKUs</option>'+
       Object.keys(DATA.skus).sort().map(id=>`<option value="${id}">${id}</option>`).join('');
     skuSel.addEventListener('change',e=>{
@@ -650,7 +674,7 @@
       th.addEventListener('click',()=>{
         const key=th.dataset.sortKey;
         if(fclySort.key===key)fclySort.dir=fclySort.dir==='asc'?'desc':'asc';
-        else{fclySort.key=key;fclySort.dir=(key==='sku'||key==='wape')?'asc':'desc';}
+        else{fclySort.key=key;fclySort.dir=(key==='sku'||key==='channel'||key==='category')?'asc':'desc';}
         fclyPage=1;
         fclyRender();
       });
