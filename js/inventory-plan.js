@@ -412,40 +412,7 @@
       step('Shortfall', 'Stock needed − projected', r.short == null ? '—' : whole(r.short), true);
       step('Order by', r.lead + '-day lead time before ' + label(t), r.short > 0 ? (r.late ? 'Today' : label(r.orderBy)) : 'Not needed', true);
     } else step('Projected stock', 'Needs a stock file with this SKU', '—');
-    p.append(head, chart(res, run, r.sku), tabs, steps);
-  }
-
-  // Projected stock against required stock for one SKU, dates marked.
-  function chart(res, run, sku) {
-    var rows = res.rows.filter(function (x) { return x.sku === sku; });
-    var wrap = node('div', 'inv-chart');
-    if (!rows.length || rows[0].projected == null || !res.from) { wrap.append(node('p', 'inv-dim', 'A chart appears once stock is known.')); return wrap; }
-    var d = run.d, demand = daily(d, d.skus[sku].f), first = res.from, end = add(parse(rows[rows.length - 1].point), 14), u = rows[0].uplift[state.level];
-    var n = days(first, end), proj = [], need = [], level = rows[0].held.present, arrive = rows[0].arrive;
-    for (var i = 0; i <= n; i++) {
-      var day = add(first, i);
-      if (state.undated && rows[0].undated && iso(day) === iso(arrive)) level += rows[0].undated;
-      proj.push(level);
-      var r = 0, ok = true;
-      for (var k = 0; k < res.cover; k++) { var v = demand(add(day, k)); if (v == null) { ok = false; break; } r += v * u; }
-      need.push(ok ? r : null);
-      var used = demand(day);
-      level = used == null ? level : Math.max(0, level - used);
-    }
-    var W = 420, H = 170, max = Math.max.apply(null, proj.concat(need.filter(Number.isFinite))) * 1.1 || 1;
-    var X = function (i) { return 6 + i / n * (W - 12); }, Y = function (v) { return H - 20 - v / max * (H - 36); };
-    var path = function (list) { return list.map(function (v, i) { return v == null ? '' : (i && list[i - 1] != null ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(''); };
-    var gap = '';
-    for (var j = 0; j < n; j++) if (need[j] != null && need[j + 1] != null && proj[j] < need[j]) gap += 'M' + X(j) + ' ' + Y(proj[j]) + 'L' + X(j + 1) + ' ' + Y(proj[j + 1]) + 'L' + X(j + 1) + ' ' + Y(Math.max(need[j + 1], proj[j + 1])) + 'L' + X(j) + ' ' + Y(need[j]) + 'Z';
-    var marks = res.points.map(function (t) { var i = days(first, t); return i >= 0 && i <= n ? '<line class="pt" x1="' + X(i) + '" x2="' + X(i) + '" y1="10" y2="' + (H - 20) + '"/><text x="' + X(i) + '" y="8" text-anchor="middle">' + label(t) + '</text>' : ''; }).join('');
-    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + sku + ': projected stock against required stock">' +
-      '<path class="gap" d="' + gap + '"/>' + marks + '<path class="need" d="' + path(need) + '"/><path class="proj" d="' + path(proj) + '"/>' +
-      '<text x="6" y="' + (H - 5) + '">' + label(first) + '</text><text x="' + (W - 6) + '" y="' + (H - 5) + '" text-anchor="end">' + label(end) + '</text></svg>';
-    wrap.innerHTML = svg;
-    var key = node('div', 'inv-chart-key');
-    key.append(node('span', 'k-proj', 'Projected'), node('span', 'k-need', 'Stock needed (' + pct(state.level) + ')'), node('span', 'k-gap', 'Shortfall'));
-    wrap.append(key);
-    return wrap;
+    p.append(head, tabs, steps);
   }
 
   function notes(res, run) {
