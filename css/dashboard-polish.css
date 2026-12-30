@@ -1126,8 +1126,45 @@
 #dashboard .inv-plan-acts{display:flex;flex-wrap:wrap;gap:8px}
 #dashboard #invPlanPo{display:inline-flex;align-items:center;gap:8px}
 #dashboard .inv-demo{padding:1px 7px;border-radius:10px;background:rgba(10,14,21,.16);font-size:10.5px;font-weight:700;letter-spacing:.02em}
-#dashboard .inv-po-msg{margin:0;padding:0 14px 12px;font-size:12.5px;line-height:1.5;color:var(--text)}
-#dashboard .inv-po-msg:empty{display:none}
+/* Create PO drafts (demo): a modal card, js/inventory-plan.js draftPos() */
+#dashboard .inv-po-backdrop{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(5,9,16,.62);backdrop-filter:blur(3px);animation:invPoFade .14s ease-out}
+[data-theme="light"] #dashboard .inv-po-backdrop{background:rgba(15,23,42,.32)}
+#dashboard .inv-po-card{display:flex;flex-direction:column;width:min(620px,100%);max-height:min(640px,calc(100vh - 48px));border:1px solid var(--line-2);border-radius:16px;background:var(--ink-2);box-shadow:0 24px 60px rgba(0,0,0,.45);animation:invPoRise .16s ease-out}
+[data-theme="light"] #dashboard .inv-po-card{background:#fff;border-color:rgba(15,23,42,.1);box-shadow:0 24px 60px rgba(15,23,42,.18)}
+#dashboard .inv-po-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 6px}
+#dashboard .inv-po-title{display:flex;align-items:center;gap:10px;margin:0;font:600 18px/1.2 var(--display);letter-spacing:-.01em;color:var(--text)}
+#dashboard .inv-po-badge{padding:2px 8px;border-radius:999px;background:var(--obv-accent-soft);color:var(--obv-accent);font:700 10.5px/1.5 var(--body);letter-spacing:.04em;text-transform:uppercase}
+#dashboard .inv-po-close{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
+#dashboard .inv-po-close svg{width:16px;height:16px}
+#dashboard .inv-po-close:hover{background:var(--ink-3);color:var(--text)}
+#dashboard .inv-po-close:focus-visible,#dashboard .inv-po-done:focus-visible{outline:2px solid var(--obv-accent);outline-offset:2px}
+#dashboard .inv-po-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 20px 14px}
+#dashboard .inv-po-stat{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:11px;background:var(--ink-3)}
+#dashboard .inv-po-stat b{font:600 20px/1.15 var(--display);color:var(--text);font-variant-numeric:tabular-nums}
+#dashboard .inv-po-stat small{font-size:11.5px;color:var(--muted)}
+#dashboard .inv-po-scroll{flex:1 1 auto;min-height:0;overflow:auto;margin:0 20px;border:1px solid var(--line);border-radius:11px}
+#dashboard .inv-po-tbl{width:100%;border-collapse:collapse;font-size:13px}
+#dashboard .inv-po-tbl th{position:sticky;top:0;z-index:1;padding:9px 12px;text-align:left;font-size:11.5px;font-weight:600;color:var(--muted);background:var(--ink-2);border-bottom:1px solid var(--line)}
+[data-theme="light"] #dashboard .inv-po-tbl th{background:#fff}
+#dashboard .inv-po-tbl td{padding:8px 12px;border-bottom:1px solid var(--line);color:var(--text);white-space:nowrap}
+#dashboard .inv-po-tbl tbody tr:last-child td{border-bottom:0}
+#dashboard .inv-po-tbl .n{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#dashboard .inv-po-tbl td.sku{font-weight:600}
+#dashboard .inv-po-tbl td.wh{color:var(--muted)}
+#dashboard .inv-po-late{display:inline-block;margin-right:4px;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--inv-red,#FF8585) 16%,transparent);color:var(--inv-red,#FF8585);font-size:11px;font-weight:700}
+[data-theme="light"] #dashboard .inv-po-late{color:#B3261E;background:rgba(179,38,30,.1)}
+#dashboard .inv-po-days{margin-left:4px;font-size:11.5px;color:var(--muted)}
+#dashboard .inv-po-empty{display:flex;flex-direction:column;gap:4px;margin:12px 20px 4px;padding:22px 18px;border-radius:12px;background:var(--ink-3);text-align:center}
+#dashboard .inv-po-empty b{font-size:15px;color:var(--text)}
+#dashboard .inv-po-empty span{font-size:13px;color:var(--muted)}
+#dashboard .inv-po-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px 18px}
+#dashboard .inv-po-foot p{margin:0;font-size:12px;line-height:1.45;color:var(--muted)}
+#dashboard .inv-po-done{flex:none;background:transparent;color:var(--text);border:1px solid var(--line-2);box-shadow:none}
+#dashboard .inv-po-done:hover{border-color:var(--muted)}
+@keyframes invPoFade{from{opacity:0}to{opacity:1}}
+@keyframes invPoRise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#dashboard .inv-po-backdrop,#dashboard .inv-po-card{animation:none}}
+@media(max-width:560px){#dashboard .inv-po-sum{grid-template-columns:1fr 1fr}}
 
 /* Inventory, round two: data first, one row of controls, KPIs, a SKU grid. */
 #dashboard .inv-data{margin-top:16px}
