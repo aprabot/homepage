@@ -116,10 +116,19 @@ var APRA_SESSION = (function () {
     var token = await getIdToken();
     if (!token) throw requireSignIn();
     var remembered = rememberedToken();
-    function send(value) {
-      var headers = new Headers(options && options.headers);
-      headers.set('Authorization', 'Bearer ' + value);
-      return fetch(url, Object.assign({}, options, { headers: headers }));
+    // A read that comes back 429 or 503 was throttled (the account runs few Lambdas at once,
+    // and a dashboard load fires about ten calls together): try it again shortly, up to 3 times.
+    // Writes are never repeated.
+    var method = String((options && options.method) || 'GET').toUpperCase();
+    var retryable = method === 'GET' || method === 'HEAD';
+    async function send(value) {
+      for (var attempt = 0; ; attempt++) {
+        var headers = new Headers(options && options.headers);
+        headers.set('Authorization', 'Bearer ' + value);
+        var r = await fetch(url, Object.assign({}, options, { headers: headers }));
+        if (!retryable || attempt >= 3 || (r.status !== 429 && r.status !== 503)) return r;
+        await new Promise(function (done) { setTimeout(done, [400, 1000, 2200][attempt] + Math.random() * 300); });
+      }
     }
     var response = await send(token);
     if (response.status !== 401) return response;

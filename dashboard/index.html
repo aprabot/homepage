@@ -6,7 +6,7 @@
   html[data-session-state] #dashboard{visibility:hidden}
   #sessionRetry{padding:24px;color:var(--text)}
 </style>
-<script src="../js/session.js"></script>
+<script src="../js/session.js?v=20261230a"></script>
 <script>
   document.documentElement.dataset.sessionState = 'checking';
   var dashboardSessionReady = APRA_SESSION.getIdToken().then(function(token){
