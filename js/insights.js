@@ -360,7 +360,7 @@
         loadingEl.style.display = 'none';
         errorEl.style.display = '';
         errorEl.textContent = err && err.none
-          ? 'Lyra writes a brief here each time a forecast is approved. There isn’t one for the current plan yet.'
+          ? 'A brief appears here each time a forecast is approved.'
           : 'Could not load insights right now (' + err.message + ').';
       });
   };
