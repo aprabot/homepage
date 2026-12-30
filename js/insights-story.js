@@ -1,7 +1,7 @@
-/* AI Insights: a deep-dive story for the organization, drawn from data.
+/* AI Insights: the organization's insights story, drawn from data. It is the whole page.
 
    GET /insights?view=story returns orgs/<org>/insights/story.json, written per
-   organization; a 404 means it has none and the section stays hidden. This file
+   organization; a 404 means it has none, and the page says so in one line. This file
    only knows block types, never an organization's figures:
      line     units over time, one line per series        {x, series:[{name,tone,values,label:[i]}]}
      soldlost stacked sold + lost bars with a % label     {x, sold, lost, pct, legend:[sold,lost]}
@@ -10,7 +10,7 @@
      share    100% stacked bars                           {x, series:[{name,tone,values}]}
      kpis     big figures                                 {items:[{value,label,from?}]}
      pins     before -> after per area, in groups         {legend, groups:[{title,rows:[{pin,a,b}],change}]}
-     callout, text, actions ({items:[{title,text,ask?}]}), table ({columns, rows}), grid ({blocks}).
+     callout, text, actions ({items:[{title,text}]}), table ({columns, rows}), grid ({blocks}).
    Text is set with textContent; **bold** in a string becomes <b>. Colors come from
    CSS tokens (--st-*) so dark and light themes each use their own validated steps.
    Loaded after insights.js. */
@@ -18,7 +18,7 @@
   'use strict';
   var API = 'https://ktksptlz75.execute-api.us-east-1.amazonaws.com/insights?view=story';
   var SVGNS = 'http://www.w3.org/2000/svg';
-  var box = document.getElementById('insStory');
+  var box = document.getElementById('insStory'), status = document.getElementById('insStoryState');
   if (!box) return;
   var state = { loaded: false, loading: false };
 
@@ -219,12 +219,6 @@
         var li = node('li'), p = node('p');
         p.append(node('b', '', a.title + ' '), document.createTextNode(a.text));
         li.append(p);
-        if (a.ask && typeof window.askLyra === 'function') {
-          var btn = node('button', 'ins-ask', 'Ask Lyra');
-          btn.type = 'button';
-          btn.addEventListener('click', function () { window.askLyra(a.ask); });
-          li.append(btn);
-        }
         ol.append(li);
       });
       return ol;
@@ -250,7 +244,7 @@
   function render(story) {
     box.replaceChildren();
     var head = node('div', 'st-head');
-    head.append(node('p', 'ins-eyebrow', 'Deep dive'), node('h2', 'st-title', story.title));
+    head.append(node('h2', 'st-title', story.title));
     if (story.intro) head.append(rich(node('p', 'st-intro'), story.intro));
     if (story.note) head.append(node('p', 'st-note', story.note));
     box.append(head);
@@ -263,15 +257,21 @@
     });
     bindTips(box);
     box.hidden = false;
+    if (status) status.hidden = true;
   }
+  function say(text) { box.hidden = true; if (status) { status.textContent = text; status.hidden = false; } }
 
   function load() {
     if (state.loaded || state.loading || typeof APRA_SESSION === 'undefined') return;
     state.loading = true;
     APRA_SESSION.fetch(API)
       .then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (d) { state.loaded = true; if (d && Array.isArray(d.sections)) render(d); else box.hidden = true; })
-      .catch(function () { box.hidden = true; })
+      .then(function (d) {
+        state.loaded = true;
+        if (d && Array.isArray(d.sections)) render(d);
+        else say('No insights for your organization yet.');
+      })
+      .catch(function () { say('Insights couldn’t be loaded right now. Try again in a moment.'); })
       .then(function () { state.loading = false; });
   }
   window.loadInsightsStory = load;

@@ -8,8 +8,8 @@
    forecast for the next RECENT weeks is at least MIN_DROP% below its own
    actual sales over the last RECENT weeks. Nothing is shown without both.
 
-   Shown in two places: a card on AI Insights, and a banner on Forecasts when
-   the selected SKU qualifies. Loaded after main.js, insights.js and ads.js. */
+   Shown as a banner on Forecasts when the selected SKU qualifies.
+   Loaded after main.js and ads.js. */
 (function () {
   'use strict';
   var INBOUND = 'https://ktksptlz75.execute-api.us-east-1.amazonaws.com/scenarios?view=inbound';
@@ -245,51 +245,6 @@
       dl.append(d);
     });
     return dl;
-  }
-  function campaignLine(item) {
-    return 'Suggested campaign ' + long(utc(item.start)) + ' – ' + long(utc(item.end)) +
-      ', starting ' + LEAD_DAYS + ' days before that week' + (item.zips.length ? ', in ' + item.zips.length + ' postal code' + (item.zips.length === 1 ? '' : 's') + ' where it sells' : '') + '.';
-  }
-
-  // ---- AI Insights: the Ads insights tab (falls back to above the forecast
-  // brief if the page has no tabs) ----
-  function renderInsights() {
-    var content = document.getElementById('insightsContent');
-    var slot = document.getElementById('insAdsBoost') || document.getElementById('insAdsBody');
-    if (!content && !slot) return;
-    var sec = document.getElementById('dbInsights');
-    if (!sec) {
-      sec = el('section', 'ins-sec db-sec');
-      sec.id = 'dbInsights';
-      sec.hidden = true;
-      if (slot) slot.append(sec); else content.parentNode.insertBefore(sec, content);
-    }
-    find().then(function (items) {
-      sec.replaceChildren();
-      if (items.length) {
-        var h = el('h3');
-        h.innerHTML = BOLT;
-        h.append(document.createTextNode('Demand boost'));
-        sec.append(h, el('p', 'dsubtle db-intro', 'Stock is sitting on the shelf while the forecast drops. A campaign before the weakest week can move it.'));
-        var list = el('ul', 'db-list');
-        items.forEach(function (item) {
-          var li = el('li', 'db-card');
-          var head = el('div', 'db-head');
-          var skuEl = el(typeof window.openSkuForecast === 'function' ? 'button' : 'b', 'db-sku ins-sku', item.sku);
-        if (skuEl.tagName === 'BUTTON') { skuEl.type = 'button'; skuEl.title = 'Open the ' + item.sku + ' forecast'; skuEl.onclick = function () { window.openSkuForecast(item.sku); }; }
-        head.append(skuEl, el('span', 'db-tag', 'High stock · low forecast'));
-          li.append(head, facts(item), el('p', 'db-line', campaignLine(item)), button(item));
-          list.append(li);
-        });
-        sec.append(list);
-      }
-      sec.hidden = !items.length;
-      if (typeof window.setAdsInsight === 'function') window.setAdsInsight('boost', items.length, items.length > 0);
-    });
-  }
-  if (typeof window.loadInsights === 'function') {
-    var loadInsights = window.loadInsights;
-    window.loadInsights = function (force) { var r = loadInsights.apply(this, arguments); renderInsights(); return r; };
   }
 
   // ---- Forecasts banner for the selected SKU ----

@@ -180,78 +180,10 @@
 /* ============================================================
    AI Insights
 ============================================================ */
-/* A brief, not a stack of boxes: headline and summary, the numbers it
-   rests on, findings as cards with their figure large, then watch areas
-   and opportunities side by side. Every item can be taken to Lyra. */
-#dashboard .ins{--ins-watch:#FFCF5C;--ins-opp:#54E6C4;--ins-low:#FFCF5C}
-[data-theme="light"] #dashboard .ins{--ins-watch:#8A5A00;--ins-opp:#0B7A6D;--ins-low:#8A5A00}
+/* The page is the organization's story (js/insights-story.js); styles under "insights story". */
+#dashboard .ins{--ins-watch:#FFCF5C}
+[data-theme="light"] #dashboard .ins{--ins-watch:#8A5A00}
 #dashboard .ins [hidden]{display:none!important}
-#dashboard .ins-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
-#dashboard .ins-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
-#dashboard .ins-intro{margin:0}
-#dashboard .ins-meta{display:flex;flex-wrap:wrap;gap:4px 0;margin:6px 0 0;font-size:12.5px;color:var(--muted)}
-#dashboard .ins-meta span:empty{display:none}
-#dashboard .ins-meta span+span:not(:empty)::before{content:'·';margin:0 8px}
-#dashboard .ins-meta a{color:var(--text);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
-#dashboard .ins-meta a:hover{text-decoration-color:currentColor}
-#dashboard .ins-actions{display:flex;align-items:center;gap:10px}
-#dashboard .ins-actions .cb-speak-btn{width:38px;height:38px;border:1px solid var(--line)}
-#dashboard .ins-actions .dbtn{height:38px}
-
-#dashboard .ins-brief{margin-top:30px;max-width:860px}
-#dashboard .ins-brief .skel-line{display:block;margin-bottom:12px}
-#dashboard .ins-eyebrow{margin:0 0 8px;font-size:14px;font-weight:500;color:var(--muted)}
-#dashboard .ins-headline{margin:0;font-family:var(--display);font-size:clamp(1.5rem,2.4vw,2rem);line-height:1.2;font-weight:600;color:var(--text);letter-spacing:-.01em}
-#dashboard .ins-summary{margin:14px 0 0;font-size:15px;line-height:1.7;color:var(--text);opacity:.85;max-width:75ch}
-
-#dashboard .ins-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:28px 0 0;padding:4px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-#dashboard .ins-stats>div{padding:14px 20px}
-#dashboard .ins-stats>div:first-child{padding-left:0}
-#dashboard .ins-stats>div+div{border-left:1px solid var(--line)}
-#dashboard .ins-stats dt{font-size:12.5px;color:var(--muted)}
-#dashboard .ins-stats dd{margin:6px 0 0;font-family:var(--display);font-size:24px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
-#dashboard .ins-stats dd.ins-stat-note{margin-top:2px;font-family:var(--body);font-size:11.5px;font-weight:400;color:var(--muted)}
-
-#dashboard .ins-sec{margin-top:34px}
-#dashboard .ins-sec h3{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:14px;font-weight:600;color:var(--text)}
-#dashboard .ins-sec h3 svg{width:15px;height:15px;flex:none}
-#dashboard .ins-sec[data-tone="watch"] h3 svg{color:var(--ins-watch)}
-#dashboard .ins-sec[data-tone="opp"] h3 svg{color:var(--ins-opp)}
-
-#dashboard .ins-findings{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin:0;padding:0;list-style:none}
-#dashboard #insightsLoading .ins-findings{margin-top:34px}
-#dashboard .ins-card{display:flex;flex-direction:column;gap:8px;padding:16px 16px 12px;border:1px solid var(--line);border-radius:12px}
-#dashboard .ins-card-label{margin:0;font-size:12px;font-weight:600;color:var(--muted)}
-#dashboard .ins-card-value{display:flex;flex-direction:column;gap:2px;margin:0}
-#dashboard .ins-card-value b{font-family:var(--display);font-size:26px;line-height:1.1;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
-#dashboard .ins-card-value span{font-size:13px;font-weight:600;color:var(--text)}
-#dashboard .ins-card-detail{flex:1;margin:0;font-size:12.5px;line-height:1.55;color:var(--muted)}
-#dashboard .ins-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;margin-top:2px}
-#dashboard .ins-conf{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
-#dashboard .ins-conf::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--muted)}
-#dashboard .ins-conf[data-level="high"]::before{background:var(--ins-opp)}
-#dashboard .ins-conf[data-level="low"]::before{background:var(--ins-low)}
-#dashboard .ins-ask{margin-left:auto;padding:4px 0;border:0;background:none;color:var(--obv-accent);font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
-#dashboard .ins-ask:hover{text-decoration:underline}
-#dashboard .ins-ask:focus-visible{outline:2px solid var(--obv-accent);outline-offset:2px;border-radius:4px}
-
-#dashboard .ins-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
-#dashboard .ins-list{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
-#dashboard .ins-list li{display:flex;align-items:baseline;gap:16px;padding:13px 0 13px 14px;border-bottom:1px solid var(--line);position:relative}
-#dashboard .ins-list li::before{content:'';position:absolute;left:0;top:15px;bottom:15px;width:2px;border-radius:2px}
-#dashboard .ins-sec[data-tone="watch"] .ins-list li::before{background:var(--ins-watch)}
-#dashboard .ins-sec[data-tone="opp"] .ins-list li::before{background:var(--ins-opp)}
-#dashboard .ins-list p{flex:1;margin:0;font-size:13.5px;line-height:1.6;color:var(--text)}
-@media(max-width:900px){#dashboard .ins-two{grid-template-columns:1fr}}
-@media(max-width:640px){
-  #dashboard .ins-stats{grid-template-columns:1fr}
-  #dashboard .ins-meta{flex-direction:column;gap:2px}
-  #dashboard .ins-meta span+span:not(:empty)::before{content:none}
-  #dashboard .ins-stats>div{padding:12px 0}
-  #dashboard .ins-stats>div+div{border-left:0;border-top:1px solid var(--line)}
-  #dashboard .ins-list li{flex-direction:column;gap:4px}
-  #dashboard .ins-list .ins-ask{margin-left:0}
-}
 
 /* ============================================================
    Ads — Campaigns, Products, Performance, Integrations
@@ -371,12 +303,6 @@
 [data-theme="light"] #dashboard #inventoryReqTable tbody tr:nth-child(even){background:rgba(17,19,24,.018)}
 [data-theme="light"] #dashboard #inventoryReqTable tbody tr:hover td{background:rgba(17,19,24,.03)}
 [data-theme="light"] #dashboard #inventoryReqTfoot tr{background:rgba(17,19,24,.035)}
-
-/* ---------- Light mode: AI Insights ----------
-   Amber and light-teal bullets are faint on white; deeper variants. */
-[data-theme="light"] #dashboard #insightsWatch li::before{background:#C98A00}
-[data-theme="light"] #dashboard #insightsOpportunities li::before{background:#0A84A8}
-[data-theme="light"] #dashboard #insightsFindings li .sku{opacity:.78}
 
 /* ============================================================
    Dark mode — refined surfaces, contrast and depth
@@ -1697,26 +1623,13 @@
 [data-theme="light"] #dashboard .camp-ad-preview{background:#fff}
 #dashboard .camp-paths-row .dsubtle{margin:0}
 
-/* ---- Demand boost (AI Insights card, Forecasts banner) ---- */
-#dashboard .db-sec{margin:22px 0 24px}
-#dashboard .db-sec[hidden],#dashboard .db-banner[hidden]{display:none}
-#dashboard .db-sec h3{display:flex;align-items:center;gap:8px}
-#dashboard .db-sec h3 svg{color:var(--signal)}
-#dashboard .db-intro{margin:2px 0 12px;font-size:13px}
-#dashboard .db-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-#dashboard .db-card{padding:16px 18px;border:1px solid color-mix(in srgb,var(--signal) 35%,var(--line-2));border-radius:14px;
-  background:linear-gradient(135deg,color-mix(in srgb,var(--signal) 8%,transparent),transparent 60%);display:grid;gap:12px}
-#dashboard .db-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-#dashboard .db-sku{font-size:16px;color:var(--text)}
-#dashboard .db-tag{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;color:#ffcf5c;
-  background:color-mix(in srgb,#ffcf5c 14%,transparent)}
-[data-theme="light"] #dashboard .db-tag{color:#8B6000;background:#fff4d6}
+/* ---- Demand boost (Forecasts banner) ---- */
+#dashboard .db-banner[hidden]{display:none}
 #dashboard .db-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0}
 #dashboard .db-facts div{display:grid;gap:2px}
 #dashboard .db-facts dt{font-size:11.5px;color:var(--muted)}
 #dashboard .db-facts dd{margin:0;font-size:17px;font-weight:600;color:var(--text)}
 #dashboard .db-facts dd.db-note{font-size:11.5px;font-weight:400;color:var(--muted)}
-#dashboard .db-line{margin:0;font-size:13px;color:var(--muted)}
 #dashboard .db-go{justify-self:start;display:inline-flex;align-items:center;gap:7px;font-weight:600}
 #dashboard .db-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:10px 0 4px;
   padding:12px 14px;border:1px solid color-mix(in srgb,var(--signal) 35%,var(--line-2));border-radius:12px;
@@ -1727,106 +1640,6 @@
 /* Campaigns: show/hide withdrawn plans */
 #dashboard .camp-withdrawn-toggle{display:block;margin:12px 16px 4px;color:var(--muted)}
 #dashboard .camp-withdrawn-toggle[hidden]{display:none}
-
-/* AI Insights: Forecast / Ads tabs */
-#dashboard .ins-tabs{display:flex;gap:4px;margin:22px 0 26px;border-bottom:1px solid var(--line)}
-#dashboard .ins-tab{position:relative;display:inline-flex;align-items:center;gap:8px;padding:10px 14px 12px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-#dashboard .ins-tab:hover{color:var(--text)}
-#dashboard .ins-tab[aria-selected="true"]{color:var(--text)}
-#dashboard .ins-tab[aria-selected="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:2px;border-radius:2px;background:var(--obv-accent)}
-#dashboard .ins-tab:focus-visible{outline:2px solid var(--obv-accent);outline-offset:-2px;border-radius:6px}
-#dashboard .ins-tab-count{min-width:20px;padding:1px 6px;border-radius:999px;background:var(--obv-accent-soft);color:var(--obv-accent);font-size:11.5px;font-weight:700;text-align:center}
-#dashboard .ins-tab-count[hidden],#dashboard .ins-pane[hidden],#dashboard .ins-ads-empty[hidden],#dashboard .ins-ads-loading[hidden]{display:none}
-#dashboard #insPaneAds .db-sec{margin-top:0}
-#dashboard .ins-ads-empty{padding:28px 24px;border:1px dashed var(--line-2);border-radius:12px;text-align:center}
-#dashboard .ins-ads-empty h3{margin:0 0 6px;font-size:15px}
-#dashboard .ins-ads-empty p{max-width:520px;margin:0 auto 14px}
-/* Fewer repeated links: "Ask Lyra" shows on hover or focus where a mouse is used */
-@media (hover:hover) and (pointer:fine){
-  #dashboard #insightsPanel li .ins-ask{opacity:0;transition:opacity .15s}
-  #dashboard #insightsPanel li:hover .ins-ask,#dashboard #insightsPanel li:focus-within .ins-ask{opacity:1}
-}
-
-/* Forecast insights, calmer: the three stats become one quiet line under the
-   summary, cards lose the sentence that repeats their number, more air. */
-#dashboard .ins-stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin:18px 0 0;padding:0;border:0}
-#dashboard .ins-stats>div,#dashboard .ins-stats>div:first-child{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:6px;padding:0;border:0}
-#dashboard .ins-stats dt{font-size:13px}
-#dashboard .ins-stats dd{margin:0;font-family:var(--body);font-size:13px;font-weight:600}
-#dashboard .ins-summary{font-size:14.5px}
-#dashboard .ins-sec{margin-top:40px}
-#dashboard .ins-card{gap:6px;padding:16px 16px 10px}
-#dashboard .ins-card-value b{font-size:24px}
-#dashboard .ins-card-foot{margin-top:auto;padding-top:6px}
-#dashboard .ins-list li p{line-height:1.55}
-#dashboard .ins-stats>div+div{padding:0;border:0}
-@media(max-width:600px){#dashboard .ins-stats{flex-direction:column}}
-
-/* Ads insights: Campaign check-up and Stock-out risk */
-#dashboard #insPaneAds .ins-sec:first-child,#dashboard #insAdsBody>div:first-child>.ins-sec{margin-top:0}
-#dashboard .ai-sec{margin:0 0 34px}
-#dashboard .ai-sec h3 svg{color:var(--obv-accent)}
-#dashboard #aiStockout h3 svg{color:var(--ins-watch)}
-#dashboard .ai-intro{margin:-6px 0 14px}
-#dashboard .ai-small{margin:8px 0 12px;font-size:12px}
-#dashboard .ai-card[data-tone="risk"]{border-color:color-mix(in srgb,var(--ins-watch) 45%,var(--line))}
-#dashboard .ai-tag-risk{background:color-mix(in srgb,var(--ins-watch) 16%,transparent);color:var(--ins-watch)}
-#dashboard .ai-camps{display:grid;gap:12px;margin:0;padding:0;list-style:none}
-#dashboard .ai-camp{padding:16px 18px;border:1px solid var(--line);border-radius:12px}
-#dashboard .ai-camp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-#dashboard .ai-camp-name{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-#dashboard .ai-camp-name b{font-size:15px;color:var(--text)}
-#dashboard .ai-code{font-family:var(--mono,monospace);font-size:12px;color:var(--muted)}
-#dashboard .ai-chip{padding:3px 10px;border-radius:999px;border:1px solid var(--line-2);font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
-#dashboard .ai-chip[data-state="running"],#dashboard .ai-chip[data-state="scheduled"]{color:var(--ins-opp);border-color:color-mix(in srgb,var(--ins-opp) 50%,transparent)}
-#dashboard .ai-chip[data-state="paused"],#dashboard .ai-chip[data-state="not"],#dashboard .ai-chip[data-state="removed"]{color:var(--ins-watch);border-color:color-mix(in srgb,var(--ins-watch) 50%,transparent)}
-#dashboard .ai-when{margin:6px 0 0;font-size:12.5px}
-#dashboard .ai-notes{display:grid;gap:6px;margin:12px 0 0;padding:0;list-style:none}
-#dashboard .ai-notes li{position:relative;padding-left:16px;font-size:13.5px;line-height:1.5;color:var(--text)}
-#dashboard .ai-notes li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--muted)}
-#dashboard .ai-notes li[data-tone="risk"]::before{background:var(--ins-watch)}
-#dashboard .ai-notes li[data-tone="ok"]::before{background:var(--ins-opp)}
-#dashboard .ai-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-#dashboard .ai-acts a.camp-btn{display:inline-flex;align-items:center;text-decoration:none}
-#dashboard .ai-acts .camp-btn+.camp-btn{margin-left:0}
-#dashboard .ai-card>.camp-btn{justify-self:start;width:auto}
-
-/* AI Insights: SKU links */
-#dashboard button.ins-sku{display:inline;padding:0;border:0;background:none;font:inherit;color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;cursor:pointer}
-#dashboard button.ins-sku:hover{text-decoration-color:var(--obv-accent);color:var(--text)}
-#dashboard button.ins-sku:focus-visible{outline:2px solid var(--obv-accent);outline-offset:2px;border-radius:3px}
-#dashboard button.db-sku.ins-sku{font-size:inherit}
-
-/* AI Insights: next 12 weeks */
-#dashboard .ins-ahead-sum{margin:0 0 16px;font-size:13.5px;line-height:1.55;color:var(--muted);max-width:80ch}
-#dashboard .ins-ahead-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:2px;height:150px;margin:0;padding:0;list-style:none;border-bottom:1px solid var(--line)}
-#dashboard .ins-ahead-bars li{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-width:0;outline:none;cursor:default}
-#dashboard .ins-ahead-col{position:relative;flex:1;display:flex;align-items:flex-end;justify-content:center}
-#dashboard .ins-ahead-bar{display:block;width:min(60%,28px);border-radius:4px 4px 0 0;background:var(--obv-accent);opacity:.55;transition:opacity .12s}
-#dashboard .ins-ahead-bars li[data-mark] .ins-ahead-bar{opacity:.9}
-#dashboard .ins-ahead-bars li:hover .ins-ahead-bar,#dashboard .ins-ahead-bars li:focus-visible .ins-ahead-bar{opacity:1}
-#dashboard .ins-ahead-bars li:focus-visible .ins-ahead-col{outline:2px solid var(--obv-accent);outline-offset:2px;border-radius:4px}
-#dashboard .ins-ahead-ly{position:absolute;left:50%;width:min(80%,38px);height:2px;margin-bottom:-1px;transform:translateX(-50%);border-radius:2px;background:var(--text);opacity:.75;box-shadow:0 0 0 1px var(--ink)}
-#dashboard .ins-ahead-x{position:absolute;top:100%;left:0;right:0;padding-top:6px;font-size:11px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#dashboard .ins-ahead-bars li[data-mark] .ins-ahead-x{color:var(--text);font-weight:600}
-#dashboard .ins-ahead-tip{position:absolute;bottom:calc(100% + 6px);left:50%;z-index:3;display:none;flex-direction:column;gap:2px;min-width:150px;padding:8px 10px;transform:translateX(-50%);border:1px solid var(--line-2);border-radius:8px;background:var(--ink-3);box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:12px;color:var(--text);white-space:nowrap;pointer-events:none}
-#dashboard .ins-ahead-tip b{font-weight:600}
-#dashboard .ins-ahead-tip span{color:var(--muted)}
-#dashboard .ins-ahead-bars li:hover .ins-ahead-tip,#dashboard .ins-ahead-bars li:focus-visible .ins-ahead-tip{display:flex}
-#dashboard .ins-ahead-bars li:first-child .ins-ahead-tip{left:0;transform:none}
-#dashboard .ins-ahead-bars li:last-child .ins-ahead-tip{left:auto;right:0;transform:none}
-#dashboard .ins-ahead-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:30px 0 0;font-size:12px;color:var(--muted)}
-#dashboard .ins-key-f{width:10px;height:10px;border-radius:3px;background:var(--obv-accent);opacity:.7}
-#dashboard .ins-key-ly{width:14px;height:2px;margin-left:12px;border-radius:2px;background:var(--text);opacity:.75}
-[data-theme="light"] #dashboard .ins-ahead-tip{background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.12)}
-
-/* AI Insights: one-line Ads summary */
-#dashboard .ins-ads-summary{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
-#dashboard .ins-ads-summary[hidden]{display:none}
-#dashboard .ins-ads-jump{display:inline-flex;align-items:baseline;gap:4px;padding:7px 12px;border:1px solid var(--line-2);border-radius:999px;background:none;color:var(--text);font:inherit;font-size:13px;cursor:pointer}
-#dashboard .ins-ads-jump b{color:var(--obv-accent)}
-#dashboard .ins-ads-jump:hover{border-color:var(--obv-accent)}
-#dashboard .ins-ads-jump:focus-visible{outline:2px solid var(--obv-accent);outline-offset:2px}
 
 /* Lyra: which agents worked on a reply */
 .cb-msg .cb-agents{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:11px;line-height:1.4;color:var(--muted);font-family:var(--mono)}
@@ -1868,11 +1681,11 @@
 #dashboard .inv-sp-more[hidden]{display:none}
 @media(max-width:900px){#dashboard .inv-sp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* AI Insights: deep-dive story (js/insights-story.js). Chart colours validated per chart with
+/* AI Insights: insights story (js/insights-story.js). Chart colours validated per chart with
    the dataviz checker: s1/s2 two-series, r1-r3 regions, in each theme against its surface. */
 #dashboard .st{--st-s1:#4E8EF0;--st-s2:#E27B3B;--st-r1:#4E8EF0;--st-r2:#C98B12;--st-r3:#D35A9A;
   --st-sold:#56657A;--st-lost:#FF8585;--st-before:#3A475A;
-  margin-top:48px;padding-top:34px;border-top:1px solid var(--line);max-width:1080px}
+  margin-top:22px;max-width:1080px}
 [data-theme="light"] #dashboard .st{--st-s1:#1D5FD1;--st-s2:#C2410C;--st-r1:#1D5FD1;--st-r2:#A16207;--st-r3:#B5307A;
   --st-sold:#A3AEBD;--st-lost:#B3261E;--st-before:#C9D1DC}
 #dashboard .st[hidden]{display:none}
@@ -1948,3 +1761,5 @@
 [data-theme="dark"] .st-tip{background:#E6ECF3;color:#0C121D}
 @media(max-width:1000px){#dashboard .st-cols{grid-template-columns:1fr}#dashboard .st-pins{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){#dashboard .st-kpis{grid-template-columns:1fr}#dashboard .st-kpis>div{padding:12px 0}#dashboard .st-kpis>div+div{border-left:0;border-top:1px solid var(--line)}#dashboard .st-pins{grid-template-columns:1fr}}
+#dashboard .st-state{margin:18px 0 0}
+#dashboard .st-state[hidden]{display:none}
