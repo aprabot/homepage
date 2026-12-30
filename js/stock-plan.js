@@ -43,7 +43,11 @@
           : { state: d.status === 'error' ? 'failed' : 'none', error: d.error };
       })
       .catch(function () { plans[id] = { state: 'failed' }; })
-      .then(render);
+      .then(function () {
+        window.APRA_STOCK_PLANS = plans;          // inventory-plan.js splits stock needed by warehouse with it
+        document.dispatchEvent(new CustomEvent('apra:stock-plan', { detail: { run: id } }));
+        render();
+      });
   }
 
   function median(list) {
@@ -219,7 +223,7 @@
   // Follow the page's own controls; they re-render after their own handlers.
   el('invPlanRun').addEventListener('change', function () { setTimeout(render, 0); });
   el('invPlanLevel').addEventListener('click', function () { setTimeout(render, 0); });
-  document.addEventListener('apra:overview', function () { plans = {}; setTimeout(render, 0); });
+  document.addEventListener('apra:overview', function () { plans = {}; window.APRA_STOCK_PLANS = plans; setTimeout(render, 0); });
   document.querySelectorAll('.dnav li').forEach(function (li) {
     if (li.title === 'Inventory') li.addEventListener('click', function () { setTimeout(render, 0); });
   });
