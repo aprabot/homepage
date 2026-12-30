@@ -469,8 +469,6 @@
     status.textContent = '';
     box.dataset.ready = '1';
     var res = evaluate(run);
-    if (box.lastKey !== JSON.stringify([state.run, state.points, state.preset, state.level, state.lead, state.review, state.undated])) el('invPlanPoMsg').textContent = ''; // the inputs changed
-    box.lastKey = JSON.stringify([state.run, state.points, state.preset, state.level, state.lead, state.review, state.undated]);
     box.res = res;
     controls(res);
     summary(res, run);
@@ -495,23 +493,103 @@
   }
 
   // A demo only: no procurement system is connected, so nothing is created or
-  // sent. One draft per short SKU, for its largest shortfall across the dates.
-  function draftPos() {
-    var res = box.res, msg = el('invPlanPoMsg');
-    if (!res) return;
-    var bySku = {};
-    res.rows.forEach(function (r) {
-      if (!(r.short > 0)) return;
-      var d = bySku[r.sku] || (bySku[r.sku] = { units: 0, by: r.late ? today() : r.orderBy });
-      d.units = Math.max(d.units, Math.round(r.short)); // as the table shows it
-      var by = r.late ? today() : r.orderBy;
-      if (by < d.by) d.by = by;
+  // sent. One draft per short SKU and warehouse (per SKU when the stock plan
+  // doesn't split it), for its largest shortfall across the dates, as the table shows.
+  var poOpener = null;
+  function poLines(res) {
+    var lines = [];
+    bySku(res).filter(function (g) { return g.worst > 0; }).forEach(function (g) {
+      var due = g.by, late = g.late, lateDays = g.lateDays || 0, sites = {};
+      Object.keys(g.rows).forEach(function (k) {
+        (g.rows[k].sites || []).forEach(function (w) { if (w.short > 0) sites[w.code] = Math.max(sites[w.code] || 0, w.short); });
+      });
+      var codes = Object.keys(sites).filter(function (c) { return Math.round(sites[c]) > 0; });
+      if (codes.length) codes.forEach(function (c) {
+        var w = warehouses(g).find(function (x) { return x.code === c; });
+        lines.push({ sku: g.sku, wh: w ? whName(w) : c, units: Math.round(sites[c]), by: due, late: late, lateDays: lateDays });
+      });
+      else lines.push({ sku: g.sku, wh: whSummary(warehouses(g)) || '—', units: Math.round(g.worst), by: due, late: late, lateDays: lateDays });
     });
-    var skus = Object.keys(bySku), units = skus.reduce(function (t, k) { return t + bySku[k].units; }, 0);
-    msg.textContent = skus.length
-      ? 'Demo only: this would create ' + skus.length + ' PO draft' + (skus.length === 1 ? '' : 's') + ' for ' + whole(units) + ' units (' +
-        skus.map(function (k) { return k + ' ' + whole(bySku[k].units); }).join(', ') + '). Nothing was created or sent: no procurement system is connected.'
-      : 'No shortfall at these dates, so there is nothing to order.';
+    return lines.sort(function (a, b) { return a.by - b.by || b.units - a.units || (a.sku < b.sku ? -1 : 1); });
+  }
+  function closePo() {
+    var d = el('invPoDialog');
+    if (!d) return;
+    d.remove();
+    document.removeEventListener('keydown', poKeys, true);
+    if (poOpener) poOpener.focus();
+  }
+  function poKeys(e) {
+    var d = el('invPoDialog');
+    if (!d) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePo(); return; }
+    if (e.key !== 'Tab') return;
+    var f = Array.from(d.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])'));
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+  function draftPos() {
+    var res = box.res;
+    if (!res) return;
+    closePo();
+    poOpener = el('invPlanPo');
+    var lines = poLines(res), units = lines.reduce(function (t, l) { return t + l.units; }, 0);
+    var skus = new Set(lines.map(function (l) { return l.sku; })).size, late = lines.filter(function (l) { return l.late; }).length;
+    var wrap = node('div', 'inv-po-backdrop');
+    wrap.id = 'invPoDialog';
+    var card = node('div', 'inv-po-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-labelledby', 'invPoTitle');
+    var head = node('div', 'inv-po-head'), title = node('h2', 'inv-po-title', 'PO drafts');
+    title.id = 'invPoTitle';
+    title.append(node('span', 'inv-po-badge', 'Demo'));
+    var x = node('button', 'inv-po-close');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Close');
+    x.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    x.addEventListener('click', closePo);
+    head.append(title, x);
+    card.append(head);
+    if (!lines.length) {
+      var empty = node('div', 'inv-po-empty');
+      empty.append(node('b', '', 'Nothing to order'), node('span', '', 'Stock covers what the forecast needs at these dates, so there are no drafts.'));
+      card.append(empty);
+    } else {
+      var sum = node('p', 'inv-po-sum');
+      var stat = function (v, t) { var s = node('span', 'inv-po-stat'); s.append(node('b', '', v), node('small', '', t)); return s; };
+      sum.append(stat(lines.length.toLocaleString(), 'draft' + (lines.length === 1 ? '' : 's') + ' · ' + skus.toLocaleString() + ' SKU' + (skus === 1 ? '' : 's')),
+        stat(whole(units), 'units'), stat(late ? 'Now' : label(lines[0].by), late ? late.toLocaleString() + ' late' : 'earliest order-by'));
+      var scroll = node('div', 'inv-po-scroll'), t = node('table', 'inv-po-tbl'), th = node('thead'), hr = node('tr');
+      ['SKU', 'Warehouse', 'Units', 'Order by'].forEach(function (h, i) { var c = node('th', i === 2 ? 'n' : '', h); c.scope = 'col'; hr.append(c); });
+      th.append(hr);
+      var tb = node('tbody');
+      lines.forEach(function (l) {
+        var tr = node('tr', l.late ? 'late' : '');
+        var by = node('td');
+        if (l.late) by.append(node('span', 'inv-po-late', 'Now'), node('small', 'inv-po-days', l.lateDays + 'd late'));
+        else by.textContent = label(l.by);
+        tr.append(node('td', 'sku', l.sku), node('td', 'wh', l.wh), node('td', 'n', whole(l.units)), by);
+        tb.append(tr);
+      });
+      t.append(th, tb);
+      scroll.append(t);
+      card.append(sum, scroll);
+    }
+    var foot = node('div', 'inv-po-foot');
+    foot.append(node('p', '', 'Nothing is created or sent: no procurement system is connected.'));
+    var done = node('button', 'dbtn inv-po-done', 'Close');
+    done.type = 'button';
+    done.addEventListener('click', closePo);
+    foot.append(done);
+    card.append(foot);
+    wrap.append(card);
+    wrap.addEventListener('mousedown', function (e) { if (e.target === wrap) closePo(); });
+    (document.getElementById('dashboard') || document.body).append(wrap);
+    document.addEventListener('keydown', poKeys, true);
+    x.focus();
   }
 
   // ---------- events ----------
