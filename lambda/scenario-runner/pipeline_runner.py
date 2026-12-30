@@ -13,6 +13,9 @@ Files per organization, all in its private folder:
   orgs/<org>/raw/receipts.tsv        receipt_date, site_code, SKU, units_received, optional vendor_code
   orgs/<org>/raw/inventory.tsv       daily stock: date, site_code, SKU, inbound, inventory_start
   orgs/<org>/raw/weather.tsv         only for "Use weather signal": postal_code, ship_day, temp_mean, precip_mm
+  orgs/<org>/scenarios/stock_input.csv
+                                     the Inventory stock upload as --stock-file (written by scenarios-api);
+                                     the run then also saves scenarios/<id>/stock_plan.json
   orgs/<org>/scenarios/models/       trained models, reused while the data and settings stay the same
   orgs/<org>/scenarios/backtest/<as-of>/{client,demand_a,demand_b}.tsv
                                      past weeks for the chart, written by the 'pipeline_backtest' job
@@ -39,6 +42,7 @@ TIME_BUDGET = 850          # seconds for the whole invocation; Lambda stops at 9
 SHARE_DAYS = 90            # days of sales used to split a site's forecast over postal codes
 BACKTEST_WAIT = 3600       # seconds before a missing backtest is started again
 MAX_RESULT_BYTES = 5_500_000   # latest.json goes through a 6 MB Lambda response
+STOCK_INPUT_KEY = 'orgs/{org}/scenarios/stock_input.csv'
 
 
 def model_settings(s3, bucket, org):
@@ -125,6 +129,31 @@ def _prepare_inputs(s3, bucket, org, work, need_inventory=True, weather=False):
     day = pd.to_datetime(receipts['receipt_date'], errors='coerce')
     receipts[day <= as_of].to_csv(paths['receipts'], sep='\t', index=False)
     return paths, as_of
+
+
+def _stock_input(h, org, work):
+    """The organization's stock upload as the pipeline reads it, or None when there is none."""
+    dest = os.path.join(work, 'stock.csv')
+    try:
+        h.s3.download_file(h.BUCKET, STOCK_INPUT_KEY.format(org=org), dest)
+    except Exception:
+        return None
+    return dest if os.path.getsize(dest) else None
+
+
+def stock_plan_for_site(path, anon):
+    """stock_plan.json with the website's SKU names. SKUs without one (never sold, so not in
+    the forecast) are left out, so an organization shown as SKU-001 never sees its own codes."""
+    with open(path, encoding='utf-8') as fh:
+        plan = json.load(fh)
+    items = []
+    for item in plan.get('items', []):
+        name = anon.get(str(item.get('sku')))
+        if name is not None:
+            items.append({**item, 'sku': name})
+    plan['skus_left_out'] = len({str(i.get('sku')) for i in plan.get('items', [])} - set(anon))
+    plan['items'] = items
+    return plan
 
 
 def _sync_models_down(s3, bucket, prefix, folder):
@@ -600,7 +629,17 @@ def run_scenario(event, context, h):
         prices = _scenario_prices(h, org_id, config, paths['sales'], work)
         if prices:
             args += ['--future-prices', prices]
-        _run(args, work, started, 'forecast')
+        stock = _stock_input(h, org_id, work)
+        if stock:
+            args += ['--stock-file', stock]
+        try:
+            _run(args, work, started, 'forecast')
+        except RuntimeError:
+            # The stock plan runs after forecast.tsv is written: keep the forecast without it.
+            if not (stock and glob.glob(os.path.join(out, '*', 'forecast.tsv'))):
+                raise
+            print('[pipeline] the stock plan stopped with an error; the forecast is kept without it')
+            stock = None
         _sync_models_up(h.s3, h.BUCKET, model_prefix, models, had)
 
         forecast = pd.read_csv(_one(os.path.join(out, '*', 'forecast.tsv'), 'forecast.tsv'), sep='\t',
@@ -624,6 +663,14 @@ def run_scenario(event, context, h):
 
         h._write_json(f'orgs/{org_id}/scenarios/{scenario_id}/anon.json', anon)
         h._write_json(f'orgs/{org_id}/scenarios/{scenario_id}/result.json', result)
+        plan_files = glob.glob(os.path.join(out, '*', 'stock_plan.json')) if stock else []
+        if len(plan_files) == 1:
+            plan = stock_plan_for_site(plan_files[0], anon)
+            body = json.dumps(plan, separators=(',', ':')).encode('utf-8')
+            h.s3.put_object(Bucket=h.BUCKET, Key=f'orgs/{org_id}/scenarios/{scenario_id}/stock_plan.json',
+                            Body=body, ContentType='application/json')
+            print(f'[pipeline] stock_plan.json: {len(plan["items"])} SKU x site pairs, {len(body) / 1e6:.1f} MB, '
+                  f'{plan["skus_left_out"]} SKU(s) without a forecast left out')
         inventory_json = h.compute_monthly_inventory(paths['sales'], anon)
         if inventory_json is not None:
             h._write_json(f'orgs/{org_id}/scenarios/{scenario_id}/inventory.json', inventory_json)

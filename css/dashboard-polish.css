@@ -1858,3 +1858,22 @@
 
 /* Scenarios: marketing spend with nothing uploaded */
 #dashboard #scenarioMarketingSpend.is-unavailable summary::after{content:" · not available";color:var(--muted);font-weight:400}
+
+/* Inventory: stock plan from the forecast pipeline (js/stock-plan.js) */
+#dashboard .inv-sp{margin-top:8px;padding-top:26px;border-top:1px solid var(--line)}
+#dashboard .inv-sp[hidden]{display:none}
+#dashboard .inv-sp-head h2{font:600 20px/1.2 var(--display);letter-spacing:-.01em;margin:0 0 4px}
+#dashboard .inv-sp-warn{margin:12px 0 0;padding:10px 14px;border-radius:10px;font-size:13px;color:var(--text);background:color-mix(in srgb,var(--inv-amber) 12%,transparent)}
+#dashboard .inv-sp-warn[hidden]{display:none}
+#dashboard .inv-sp-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+#dashboard .inv-sp-bar{margin-top:18px}
+#dashboard .inv-sp-search,#dashboard .inv-sp-bar select{height:34px;padding:6px 10px;border:1px solid var(--line-2);border-radius:9px;background:var(--ink-3);color:var(--text);font:500 13px var(--body)}
+[data-theme="light"] #dashboard .inv-sp-search,[data-theme="light"] #dashboard .inv-sp-bar select{background:#fff}
+#dashboard .inv-sp-search{width:170px}
+#dashboard .inv-sp .inv-stock-ghost{background:transparent;color:var(--text);border:1px solid var(--line-2);box-shadow:none}
+#dashboard .inv-sp .inv-stock-ghost:hover{border-color:var(--muted)}
+#dashboard .inv-sp-tbl td small{display:inline;margin-left:6px}
+#dashboard .inv-sp-tbl td.inv-late{color:var(--inv-red);font-weight:600}
+#dashboard .inv-sp-more{margin-top:10px}
+#dashboard .inv-sp-more[hidden]{display:none}
+@media(max-width:900px){#dashboard .inv-sp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

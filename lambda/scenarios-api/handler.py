@@ -465,6 +465,21 @@ def _stock_key(org):
     return f'orgs/{org}/scenarios/stock.json'
 
 
+STOCK_CSV_KEY = 'orgs/{org}/scenarios/stock_input.csv'
+
+
+def _save_stock_csv(org, key):
+    """The saved stock file as the forecast pipeline reads it (--stock-file), for the
+    stock plan of the next scenario run. Best-effort: without it the run skips the plan."""
+    target = STOCK_CSV_KEY.format(org=org)
+    try:
+        text = inbound.stock_csv(_read_upload(org, key), key, _live_sku_map(org), datetime.now(timezone.utc).date())
+        # Empty when the file has no site column: the run then skips the plan.
+        s3.put_object(Bucket=BUCKET, Key=target, Body=(text or '').encode('utf-8'), ContentType='text/csv')
+    except Exception as exc:
+        print(f'stock csv for the pipeline not written: {exc}')
+
+
 def stock_summary(org):
     saved = _read_json(_stock_key(org), default=None)
     if not saved:
@@ -492,7 +507,28 @@ def save_stock(org, email, event):
     if not result['by_sku']:
         return _resp(400, {'error': 'No SKUs in this file match the approved forecast, so it was not used.'})
     _write_json(_stock_key(org), {'key': key, 'filename': key.rsplit('/', 1)[-1], 'uploaded_by': email, 'uploaded_at': _now()})
+    _save_stock_csv(org, key)
     return _resp(200, {'stock': stock_summary(org)})
+
+
+def stock_plan_view(org, scenario_id=None):
+    """GET /scenarios?view=stock_plan[&id=scn-...]: the stock plan the forecast pipeline wrote
+    for a scenario run (units to order per SKU x site), by default for the approved one.
+    Sent as stored: it is about 4 MB, under the 6 MB a Lambda response can carry."""
+    if not scenario_id:
+        idx = _read_json(f'orgs/{org}/scenarios/index.json', default={'scenarios': []}) or {}
+        scenario_id = next((x['id'] for x in idx.get('scenarios', []) if x.get('approved')), None)
+    if not scenario_id or not re.fullmatch(r'scn-\d+-[a-f0-9]+', str(scenario_id)):
+        return _resp(200, {'status': 'none'})
+    try:
+        obj = s3.get_object(Bucket=BUCKET, Key=f'orgs/{org}/scenarios/{scenario_id}/stock_plan.json')
+    except s3.exceptions.ClientError:
+        return _resp(200, {'status': 'none', 'scenario_id': scenario_id})
+    if obj['ContentLength'] > 5_800_000:
+        return _resp(200, {'status': 'error', 'error': 'The stock plan is too large to show.', 'scenario_id': scenario_id})
+    body = obj['Body'].read().decode('utf-8')
+    return {'statusCode': 200, 'headers': {**CORS, 'Content-Type': 'application/json', 'Cache-Control': 'max-age=60'},
+            'body': '{"status":"ok","scenario_id":' + json.dumps(scenario_id) + ',"plan":' + body + '}'}
 
 
 def inbound_view(org, email):
@@ -1099,6 +1135,9 @@ def handler(event, context):
         query = event.get('queryStringParameters') or {}
         if method == 'GET' and path == '/scenarios' and query.get('view') == 'inbound':
             return inbound_view(org, caller_email)
+
+        if method == 'GET' and path == '/scenarios' and query.get('view') == 'stock_plan':
+            return stock_plan_view(org, query.get('id'))
 
         if method == 'GET' and path == '/scenarios' and query.get('view') == 'last_year':
             return last_year_view(org)
