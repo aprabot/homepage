@@ -6,6 +6,7 @@ import os
 s3 = boto3.client('s3')
 BUCKET = os.environ.get('BUCKET_NAME', 'aprabot-forecast-751835847089')
 KEY    = os.environ.get('INSIGHTS_KEY', 'insights/latest.json')
+STORY_KEY = 'insights/story.json'
 
 # ---- organization scoping — see forecast-api/handler.py for the full
 # rationale (identical copy, no shared layer between these functions). ----
@@ -49,7 +50,19 @@ def handler(event, context):
         return {'statusCode': 200, 'headers': CORS, 'body': ''}
     try:
         org = _org_id(_claims(event).get('email'))
-        obj  = s3.get_object(Bucket=BUCKET, Key=f'orgs/{org}/{KEY}')
+        # ?view=story: the organization's deep-dive story (js/insights-story.js), when it has one.
+        view = (event.get('queryStringParameters') or {}).get('view')
+        key = STORY_KEY if view == 'story' else KEY
+        try:
+            obj = s3.get_object(Bucket=BUCKET, Key=f'orgs/{org}/{key}')
+        except Exception as e:
+            # A missing key reads as AccessDenied, not NoSuchKey, because this role has no
+            # s3:ListBucket. Either means "not written yet": a 404 the page shows calmly.
+            code = getattr(e, 'response', {}).get('Error', {}).get('Code') if hasattr(e, 'response') else None
+            if code in ('NoSuchKey', 'AccessDenied', '403', '404'):
+                return {'statusCode': 404, 'headers': {**CORS, 'Content-Type': 'application/json'},
+                        'body': json.dumps({'error': 'not written yet'})}
+            raise
         body = obj['Body'].read().decode('utf-8')
         return {
             'statusCode': 200,
