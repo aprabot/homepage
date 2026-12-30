@@ -268,10 +268,8 @@
     tile('invKpiUnits', known ? whole(units) : '—', known ? 'largest shortfall per SKU' : 'Needs a stock file', '');
     tile('invKpiLate', known ? String(late.length) : '—', known ? (late.length ? 'order today' : 'none') : 'Needs a stock file', late.length ? 'risk' : '');
     tile('invKpiNext', !known ? '—' : due ? label(due) : late.length ? 'Today' : 'None', !known ? 'Needs a stock file' : due ? 'order-by date' : late.length ? 'all due orders are late' : 'nothing to order', '');
-    var how = 'Stock needed on each date = forecast demand for the ' + res.cover + ' days after it (' + res.lead + ' lead time + ' + state.review + ' review)' +
-      (state.level === 'P50' ? '' : ', raised to the ' + pct(state.level) + ' service level') + '. Shortfall = stock needed − stock projected for that date.';
     el('invPlanSum').textContent = !res.points.length ? 'Pick a date from today on.' : !known
-      ? how + ' There is no stock file, so only stock needed is shown. Upload one above.' : how;
+      ? 'There is no stock file, so only stock needed is shown. Upload one above.' : '';
   }
 
   function orderCell(g) {
