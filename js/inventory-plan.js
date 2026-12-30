@@ -23,7 +23,7 @@
 
   // What people see for a service level: 'P75' is shown as '75%'.
   function pct(v) { return String(v).replace(/^P/, '') + '%'; }
-  var state = { run: 'plan', points: null, preset: 'mondays3', level: 'P75', lead: null, review: REVIEW_DAYS, undated: true, filter: 'all', sel: null, point: null, view: 'sku' };
+  var state = { run: 'plan', points: null, preset: 'mondays3', level: 'P75', lead: null, review: REVIEW_DAYS, undated: true, filter: 'all', view: 'sku' };
   var inputs = null;   // {stock, inbound, params} once read
   var runs = [];       // completed scenarios
   var results = {};    // scenario id -> {state, result}
@@ -267,16 +267,14 @@
         var td = node('td', 'inv-cell');
         if (!x) { td.append(node('span', 'inv-dim', '—')); tr.append(td); return; }
         share = x.share;
-        td.dataset.s = x.short > 0 ? (x.projected >= x.required / (r.uplift[state.level] || 1) ? 'amber' : 'red') : 'green';
         td.title = whName(w) + ', ' + label(t) + ': stock needed ' + whole(x.required) + ', projected ' + whole(x.projected) + ' (' + Math.round(x.share * 100) + '% of the SKU’s demand)';
         td.append(node('span', 'inv-need', whole(x.required)));
         if (x.short > 0) {
-          td.append(node('b', '', '−' + whole(x.short) + ' short'));
           worst = Math.max(worst, x.short);
           var due = r.late ? today() : r.orderBy;
           if (!by || due < by) by = due;
           late = late || r.late;
-        } else td.append(node('small', 'inv-ok', '✓ covered'));
+        }
         tr.append(td);
       });
       tr.append(node('td', 'n inv-order', worst > 0 ? whole(worst) : '—'));
@@ -344,14 +342,10 @@
   function cell(r) {
     var td = node('td', 'inv-cell');
     if (!r) { td.textContent = '—'; return td; }
-    td.dataset.s = r.status;
-    td.dataset.point = r.point;
     td.title = label(parse(r.point)) + ': ' + STATUS[r.status] + (r.required != null ? ', stock needed ' + whole(r.required) : '') + (r.projected != null ? ', projected ' + whole(r.projected) : '');
     if (r.days != null) td.title += ', ' + r.days.toFixed(1) + ' days of cover';
     if (r.required == null) { td.append(node('span', 'inv-dim', 'Past forecast')); return td; }
     td.append(node('span', 'inv-need', whole(r.required)));
-    if (r.short > 0) td.append(node('b', '', '−' + whole(r.short) + ' short'));
-    else if (r.status === 'green') td.append(node('small', 'inv-ok', '✓ covered'));
     return td;
   }
 
@@ -380,9 +374,7 @@
       head.replaceChildren(hr);
       body.replaceChildren.apply(body, [].concat.apply([], groups.map(function (g) {
         var tr = node('tr', 'inv-plan-row');
-        tr.tabIndex = 0;
         tr.dataset.sku = g.sku;
-        tr.setAttribute('aria-selected', String(state.sel === g.sku));
         var name = node('td', 'inv-sku');
         var dot = node('span', 'inv-status', '');
         dot.dataset.s = g.status;
@@ -402,10 +394,7 @@
       var rows = res.rows.filter(function (r) { return groups.some(function (g) { return g.sku === r.sku; }); });
       body.replaceChildren.apply(body, rows.map(function (r) {
         var tr = node('tr', 'inv-plan-row');
-        tr.tabIndex = 0;
         tr.dataset.sku = r.sku;
-        tr.dataset.point = r.point;
-        tr.setAttribute('aria-selected', String(state.sel === r.sku && state.point === r.point));
         var wh = warehouses({ held: r.held });
         [label(parse(r.point)), r.sku, whSummary(wh) || '—', num(r.required), num(r.projected), r.short == null ? '—' : whole(r.short), r.days == null ? '—' : r.days.toFixed(1)].forEach(function (v, i) {
           var td = node('td', i === 1 ? 'inv-sku' : i === 2 ? 'inv-wh' : i > 2 ? 'n' : '', v);
@@ -425,55 +414,6 @@
       var tr = node('tr'), td = node('td', 'inv-dim', 'Nothing matches this filter.');
       td.colSpan = 20; tr.append(td); body.append(tr);
     }
-  }
-
-  function panel(res, run) {
-    var p = el('invPlanPanel'), skus = Object.keys(run.d.skus).sort();
-    if (!skus.includes(state.sel)) {
-      var first = bySku(res).sort(function (a, b) { return b.worst - a.worst; })[0];
-      state.sel = first ? first.sku : skus[0];
-    }
-    var rows = res.rows.filter(function (x) { return x.sku === state.sel; });
-    if (!rows.some(function (x) { return x.point === state.point; })) {
-      var worst = rows.slice().sort(function (a, b) { return (b.short || 0) - (a.short || 0); })[0];
-      state.point = worst ? worst.point : null;
-    }
-    var r = rows.find(function (x) { return x.point === state.point; });
-    p.replaceChildren();
-    if (!r) return;
-    var t = parse(r.point), head = node('div', 'inv-panel-head'), title = node('div');
-    title.append(node('h3', '', r.sku), node('span', 'inv-dim', run.name + ' · ' + pct(state.level) + ' service level'));
-    var pill = node('span', 'inv-status', STATUS[r.status]);
-    pill.dataset.s = r.status;
-    head.append(title, pill);
-    var tabs = node('div', 'inv-tabs');
-    tabs.setAttribute('role', 'group');
-    tabs.setAttribute('aria-label', 'Date');
-    rows.forEach(function (x) {
-      var b = node('button', '', label(parse(x.point)));
-      b.type = 'button';
-      b.dataset.s = x.status;
-      b.setAttribute('aria-pressed', String(x.point === state.point));
-      b.addEventListener('click', function () { state.point = x.point; render(); });
-      tabs.append(b);
-    });
-    var steps = node('ol', 'inv-steps');
-    var step = function (title, note, value, strong) {
-      var li = node('li', strong ? 'res' : ''), text = node('span', '', title);
-      text.append(node('small', '', note));
-      li.append(text, node('b', '', value));
-      steps.append(li);
-    };
-    var u = r.uplift[state.level];
-    step('Stock needed', 'Forecast demand for ' + r.cover + ' days from ' + label(t) + ' (' + r.lead + ' lead time + ' + state.review + ' review)' +
-      (state.level === 'P50' ? '' : ', ×' + u.toFixed(2) + ' for ' + pct(state.level) + ' from ' + (r.uplift.own ? 'this SKU’s' : 'all SKUs’') + ' backtest errors'), num(r.required));
-    if (r.held) {
-      step('Projected stock on ' + label(t), whole(r.held.present) + ' on hand' + (state.undated && r.undated ? ' + ' + whole(r.undated) + ' in transit and on order, arriving ' + label(r.arrive) : '') +
-        ' − median demand from ' + label(res.from), num(r.projected));
-      step('Shortfall', 'Stock needed − projected', r.short == null ? '—' : whole(r.short), true);
-      step('Order by', r.lead + '-day lead time before ' + label(t), r.short > 0 ? (r.late ? 'Today' : label(r.orderBy)) : 'Not needed', true);
-    } else step('Projected stock', 'Needs a stock file with this SKU', '—');
-    p.append(head, tabs, steps);
   }
 
   function notes(res, run) {
@@ -535,7 +475,6 @@
     controls(res);
     summary(res, run);
     table(res);
-    panel(res, run);
     notes(res, run);
   }
 
@@ -576,7 +515,7 @@
   }
 
   // ---------- events ----------
-  el('invPlanRun').addEventListener('change', function () { state.run = this.value; state.sel = null; render(); });
+  el('invPlanRun').addEventListener('change', function () { state.run = this.value; render(); });
   el('invPlanPreset').addEventListener('change', function () {
     if (this.value !== 'custom') { state.preset = this.value; state.points = null; }
     else state.points = (state.points || presetPoints(state.preset)).slice();
@@ -594,35 +533,9 @@
     render();
   });
   el('invPlanLevel').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.level = b.dataset.v; render(); } });
-  var pick = function (tr) { state.sel = tr.dataset.sku; if (tr.dataset.point) state.point = tr.dataset.point; };
   el('invPlanRows').addEventListener('click', function (e) {
     var wb = e.target.closest('.inv-wh-btn');
-    if (wb) { openWh[wb.dataset.sku] = !openWh[wb.dataset.sku]; render(); return; }
-    var tr = e.target.closest('tr.inv-plan-row');
-    if (!tr) return;
-    pick(tr);
-    var c = e.target.closest('td.inv-cell');
-    if (c && c.dataset.point) state.point = c.dataset.point;
-    render();
-  });
-  el('invPlanRows').addEventListener('keydown', function (e) {
-    if (e.target.closest('.inv-wh-btn')) return;   // the button handles its own Enter/Space
-    var tr = e.target.closest('tr.inv-plan-row');
-    if (!tr) return;
-    var step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    if (step) {
-      e.preventDefault();
-      var all = Array.from(el('invPlanRows').querySelectorAll('tr.inv-plan-row')), next = all[all.indexOf(tr) + step];
-      if (next) next.focus();
-      return;
-    }
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      pick(tr);
-      render();
-      var again = el('invPlanRows').querySelector('tr[data-sku="' + CSS.escape(state.sel) + '"]' + (tr.dataset.point ? '[data-point="' + tr.dataset.point + '"]' : ''));
-      if (again) again.focus();
-    }
+    if (wb) { openWh[wb.dataset.sku] = !openWh[wb.dataset.sku]; render(); }
   });
   el('invPlanView').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.view = b.dataset.v; render(); } });
   el('invPlanCsv').addEventListener('click', exportCsv);
