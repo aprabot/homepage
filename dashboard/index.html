@@ -416,7 +416,6 @@
   .dnav-group-toggle svg{width:14px;height:14px}
   .dnav-group-toggle[aria-expanded="false"] svg{transform:rotate(-90deg)}
   .dnav li.org-off{display:none !important}
-  body.org-no-ads .ins-tabs,body.org-no-ads #insPaneAds{display:none !important}
   .dnav [data-ads-nav][hidden],.dnav [data-forecast-nav][hidden],.ads-plan-form[hidden],.ads-plan-form button[hidden]{display:none}
   .dside-collapsed .dnav-group-toggle span{display:none}
   .dside-collapsed .dnav-group-toggle{justify-content:center}
@@ -506,7 +505,7 @@
   #ads-plan-list td:last-child button + button{margin-left:6px}
   @media(max-width:860px){.amp-connect-grid{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261230f">
+<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261230g">
 </head>
 <body>
 <div id="sessionRetry" hidden role="status">
@@ -1048,70 +1047,10 @@
 
     <!-- AI Insights panel -->
     <div class="dbody ins" id="insightsPanel" style="display:none">
-      <div class="ins-head">
-        <div>
-          <h1 class="dgreet">AI Insights</h1>
-          <p class="ins-meta"><span id="insightsSubtitle"></span><span id="insightsScenarioRef" hidden></span></p>
-        </div>
-        <div class="ins-actions">
-          <div id="insightsSpeakSlot"></div>
-          <button type="button" class="dbtn" id="insightsAskLyraBtn" hidden>Ask Lyra</button>
-        </div>
-      </div>
-
-      <div class="ins-tabs" role="tablist" aria-label="Insights">
-        <button type="button" role="tab" class="ins-tab" id="insTabForecast" aria-controls="insPaneForecast" aria-selected="true">Forecast insights</button>
-        <button type="button" role="tab" class="ins-tab" id="insTabAds" aria-controls="insPaneAds" aria-selected="false" tabindex="-1">Ads insights<span class="ins-tab-count" id="insAdsCount" hidden></span></button>
-      </div>
-
-      <div role="tabpanel" class="ins-pane" id="insPaneForecast" aria-labelledby="insTabForecast">
-      <div id="insightsLoading" aria-busy="true">
-        <span id="insightsLoadingText" class="ins-sr">Loading insights…</span>
-        <div class="ins-brief"><span class="skel-line title"></span><span class="skel-line wide"></span><span class="skel-line" style="width:65%"></span></div>
-        <div class="ins-stats"><div><span class="skel-line short"></span></div><div><span class="skel-line short"></span></div><div><span class="skel-line short"></span></div></div>
-        <div class="ins-findings"><div class="ins-card"><span class="skel-line"></span><span class="skel-line short"></span></div><div class="ins-card"><span class="skel-line"></span><span class="skel-line short"></span></div><div class="ins-card"><span class="skel-line"></span><span class="skel-line short"></span></div></div>
-      </div>
-      <p id="insightsError" class="dsubtle" style="margin:32px 0 12px;text-align:center;display:none"></p>
-
-      <div id="insightsContent" style="display:none">
-        <section class="ins-brief" aria-labelledby="insightsHeadline">
-          <p class="ins-eyebrow" id="insightsTagline" hidden></p>
-          <h2 class="ins-headline" id="insightsHeadline"></h2>
-          <p class="ins-summary" id="insightsSummary"></p>
-        </section>
-
-        <dl class="ins-stats" id="insightsStats" hidden></dl>
-
-        <section class="ins-sec" id="insightsFindingsSec">
-          <h3>Key findings</h3>
-          <ul class="ins-findings" id="insightsFindings"></ul>
-        </section>
-
-        <div class="ins-two">
-          <section class="ins-sec" data-tone="watch" id="insightsWatchSec">
-            <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.2v3.6M8 11.6v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Watch areas</h3>
-            <ul class="ins-list" id="insightsWatch"></ul>
-          </section>
-          <section class="ins-sec" data-tone="opp" id="insightsOppSec">
-            <h3><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12 6.5 7.5l3 3L14 4M10 4h4v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Opportunities</h3>
-            <ul class="ins-list" id="insightsOpportunities"></ul>
-          </section>
-        </div>
-      </div>
-      <!-- Deep-dive story for this organization, when it has one (js/insights-story.js) -->
-      <article class="st" id="insStory" aria-label="Deep dive" hidden></article>
-      </div>
-
-      <!-- Ads insights: filled by js/demand-boost.js -->
-      <div role="tabpanel" class="ins-pane" id="insPaneAds" aria-labelledby="insTabAds" hidden>
-        <p class="dsubtle ins-ads-loading" id="insAdsLoading">Checking stock against the forecast…</p>
-        <div id="insAdsBody"><div id="insAdsCheckup"></div><div id="insAdsStock"></div><div id="insAdsBoost"></div></div>
-        <div class="ins-ads-empty" id="insAdsEmpty" hidden>
-          <h3>Nothing needs attention in ads right now</h3>
-          <p class="dsubtle">This tab checks your committed campaigns, SKUs with less than 4 weeks of stock, and SKUs with plenty of stock but a falling forecast. Stock checks need the stock file uploaded on Inventory.</p>
-          <button type="button" class="camp-btn" id="insAdsCampaigns">Go to Campaigns</button>
-        </div>
-      </div>
+      <h1 class="dgreet">AI Insights</h1>
+      <!-- The organization's insights story, from orgs/<org>/insights/story.json (js/insights-story.js) -->
+      <p class="dsubtle st-state" id="insStoryState" role="status">Loading insights…</p>
+      <article class="st" id="insStory" aria-label="AI Insights" hidden></article>
     </div>
 
     <!-- Inventory panel — Cycle Stock + Safety Stock per SKU x pincode x
@@ -2370,16 +2309,15 @@
 <script src="../js/overview-matrix.js?v=20261229h"></script>
 <script src="../js/opportunities.js?v=20261229g"></script>
 <script src="../js/scenarios.js?v=20261230a"></script>
-<script src="../js/insights.js?v=20261230b"></script>
-<script src="../js/insights-story.js?v=20261230a"></script>
+<script src="../js/insights.js?v=20261230c"></script>
+<script src="../js/insights-story.js?v=20261230b"></script>
 <script src="../js/inventory.js?v=20261230a"></script>
 <script src="../js/inventory-plan.js?v=20261230f"></script>
 <script src="../js/stock-plan.js?v=20261230a"></script>
 <script src="../js/knowledge.js"></script>
 <script src="../js/support.js"></script>
 <script src="../js/ads.js?v=20261130c"></script>
-<script src="../js/demand-boost.js?v=20261201e"></script>
-<script src="../js/ads-insights.js?v=20261201b"></script>
+<script src="../js/demand-boost.js?v=20261230a"></script>
 <script src="../js/discount-schemes.js?v=20261228u"></script>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin=""></script>
 <script src="../js/india-festivals.js?v=20261124a"></script>
@@ -2478,7 +2416,7 @@
         if(name === 'Performance' && window.loadAdsPerformance) window.loadAdsPerformance();
         if(name === 'Products') window.loadAdsProducts();
         if(name === 'Integrations') window.loadAdsIntegrations();
-        if(name === 'AI Insights' && window.loadInsights) window.loadInsights();
+        if(name === 'AI Insights' && window.loadInsightsStory) window.loadInsightsStory();
         if(name === 'Inventory' && window.loadInventory) window.loadInventory();
         if(name === 'Knowledge Base' && window.loadKnowledgeTab) window.loadKnowledgeTab();
         if(name === 'Support' && window.loadSupportTab) window.loadSupportTab();
@@ -2886,9 +2824,6 @@
     var heading = document.getElementById('ads-nav-toggle');
     var items = [heading && heading.closest('li')].concat(Array.from(document.querySelectorAll('.dnav [data-ads-nav]')));
     items.forEach(function (li) { if (li) li.classList.toggle('org-off', off); });
-    // AI Insights: no Ads insights tab (and no tab bar for the one tab left).
-    document.body.classList.toggle('org-no-ads', off);
-    if (off && typeof window.showInsightsTab === 'function') window.showInsightsTab('forecast');
     var active = document.querySelector('.dnav li.active[data-ads-nav]');
     if (off && active) {
       var overview = document.querySelector('.dnav li[title="Overview"]');
