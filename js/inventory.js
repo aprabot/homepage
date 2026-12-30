@@ -133,8 +133,8 @@
     }
     var zero = months.map(function () { return 0; });
     var stacked = cycleArr.map(function (v, i) { return v + safetyArr[i]; });
-    area(cycleArr, zero, 'rgba(84,230,196,.35)');
-    area(stacked, cycleArr, 'rgba(200,242,78,.30)');
+    area(cycleArr, zero, 'rgba(86,204,242,.35)');
+    area(stacked, cycleArr, 'rgba(94,162,255,.30)');
 
     ctx.strokeStyle = '#7AA2FF'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
     ctx.beginPath();

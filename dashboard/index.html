@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/styles.css">
+<link rel="stylesheet" href="../css/styles.css?v=20261230a">
 <style>
   html,body{height:100%;overflow:hidden}
   #dashboard{position:static!important;z-index:auto!important}
@@ -49,8 +49,8 @@
   .scard-head{display:flex;align-items:center;gap:10px;margin-bottom:18px}
   .scard-ic{width:28px;height:28px;border-radius:8px;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
   .scard-ic svg{width:14px;height:14px}
-  .scard-ic.c-signal{background:var(--signal-soft);color:var(--signal);border:1px solid rgba(200,242,78,.25)}
-  .scard-ic.c-mint{background:rgba(84,230,196,.14);color:var(--mint);border:1px solid rgba(84,230,196,.25)}
+  .scard-ic.c-signal{background:var(--signal-soft);color:var(--signal);border:1px solid rgba(94,162,255,.25)}
+  .scard-ic.c-mint{background:rgba(86,204,242,.14);color:var(--mint);border:1px solid rgba(86,204,242,.25)}
   .scard-ic.c-blue{background:rgba(122,162,255,.14);color:#7AA2FF;border:1px solid rgba(122,162,255,.25)}
   .scard h4{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0}
   .srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 6px;
@@ -137,7 +137,7 @@
   .ob-stat b{font-family:var(--display);font-size:17px;font-weight:600;color:var(--text)}
   .ob-stat b.ob-dim{color:var(--muted-2)}
   .ob-panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
-  .ob-callout{background:var(--signal-soft);border:1px solid rgba(200,242,78,.3);border-radius:10px;padding:12px 14px;
+  .ob-callout{background:var(--signal-soft);border:1px solid rgba(94,162,255,.3);border-radius:10px;padding:12px 14px;
     margin-top:14px;font-size:13px;color:var(--signal)}
   .ob-sku-table{font-size:12.5px}
   .ob-sku-table td{color:var(--text);padding:10px 12px}
@@ -153,14 +153,14 @@
   .ob-review-tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
   .ob-review-tile div{font-size:12px;margin-bottom:6px}
   .ob-nav-row .btn:disabled{opacity:.4}
-  .doc-note{border-left:3px solid var(--mint);background:rgba(84,230,196,.06);border-radius:0 10px 10px 0;
+  .doc-note{border-left:3px solid var(--mint);background:rgba(86,204,242,.06);border-radius:0 10px 10px 0;
     padding:10px 14px;font-size:12.5px;color:var(--text);margin:14px 0}
   .doc-note b{color:var(--mint)}
   .flowd{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:18px 0}
   .flowd-box{background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:14px 16px;
     font-size:12.5px;min-width:110px;max-width:220px}
-  .flowd-box.signal{border-color:rgba(200,242,78,.4);background:var(--signal-soft)}
-  .flowd-box.mint{border-color:rgba(84,230,196,.35);background:rgba(84,230,196,.08)}
+  .flowd-box.signal{border-color:rgba(94,162,255,.4);background:var(--signal-soft)}
+  .flowd-box.mint{border-color:rgba(86,204,242,.35);background:rgba(86,204,242,.08)}
   .flowd-arrow{display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:18px;padding:0 10px;flex:none}
   .ob-map-card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px}
   .ob-map-svg{width:100%;max-width:220px;height:auto;aspect-ratio:1/1}
@@ -324,7 +324,7 @@
   .fc-ghost-btn{height:34px;padding:0 12px;font-size:12px;background:var(--ink-3);color:var(--text);border:1px solid var(--line-2)}
   .fc-ghost-btn:hover{box-shadow:none;border-color:var(--muted-2)}
   :is(#fcLegend,#scfLegend) .lgd-item[hidden]{display:none}
-  [data-theme="light"] :is(#fcLegend,#scfLegend) .lgd-item[data-k="f"] i{border-top-color:#6E9400!important}
+  [data-theme="light"] :is(#fcLegend,#scfLegend) .lgd-item[data-k="f"] i{border-top-color:#4B4FD6!important}
   :is(#forecastsPanel #hideBacktestBtn,#scenariosPanel #scfHistory).on{background:var(--ink-3);color:var(--text);border-color:var(--line-2)}
   :is(#forecastsPanel #hideBacktestBtn,#scenariosPanel #scfHistory)[aria-pressed="true"]{background:var(--signal-soft);color:var(--signal);border-color:var(--signal)}
   .fcly-results{padding:0;overflow:hidden;margin-top:16px}
@@ -506,7 +506,7 @@
   #ads-plan-list td:last-child button + button{margin-left:6px}
   @media(max-width:860px){.amp-connect-grid{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261229c">
+<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261230b">
 </head>
 <body>
 <div id="sessionRetry" hidden role="status">
@@ -739,9 +739,9 @@
             </div>
           </div>
           <div class="chart-legend" id="fcLegend">
-            <span class="lgd-item" data-k="a"><i style="background:#54E6C4"></i>Actual</span>
-            <span class="lgd-item" data-k="f"><i style="background:#C8F24E;border-radius:0;height:0;border-top:2px dashed #C8F24E"></i>Forecast</span>
-            <span class="lgd-item" data-k="w"><i style="background:#7AA2FF"></i>WAPE %</span>
+            <span class="lgd-item" data-k="a"><i style="background:#0FA8C2"></i>Actual</span>
+            <span class="lgd-item" data-k="f"><i style="background:#5F79F4;border-radius:0;height:0;border-top:2px dashed #5F79F4"></i>Forecast</span>
+            <span class="lgd-item" data-k="w"><i style="background:#E27B3B"></i>WAPE %</span>
           </div>
         </div>
 
@@ -1002,10 +1002,10 @@
                   <div class="chart-skel" id="scfSkel"><i style="height:45%"></i><i style="height:62%"></i><i style="height:38%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:50%"></i><i style="height:65%"></i><i style="height:42%"></i><i style="height:75%"></i></div>
                 </div>
                 <div class="chart-legend" id="scfLegend">
-                  <span class="lgd-item" data-k="a"><i style="background:#54E6C4"></i>Actual</span>
-                  <span class="lgd-item" data-k="f"><i style="background:#C8F24E;border-radius:0;height:0;border-top:2px dashed #C8F24E"></i>Forecast</span>
+                  <span class="lgd-item" data-k="a"><i style="background:#0FA8C2"></i>Actual</span>
+                  <span class="lgd-item" data-k="f"><i style="background:#5F79F4;border-radius:0;height:0;border-top:2px dashed #5F79F4"></i>Forecast</span>
                   <span class="lgd-item" data-k="p"><i class="scf-plan"></i>Approved plan</span>
-                  <span class="lgd-item" data-k="w"><i style="background:#7AA2FF"></i>WAPE %</span>
+                  <span class="lgd-item" data-k="w"><i style="background:#E27B3B"></i>WAPE %</span>
                 </div>
               </div>
             </div>
@@ -1891,7 +1891,7 @@
 
         <div id="obPreparing" style="display:none;text-align:center;padding:40px 20px">
           <svg class="ins-load-spark" viewBox="0 0 24 24" width="36" height="36" style="display:block;margin:0 auto 14px">
-            <path d="M12 3l1.6 4.2L18 8.8l-4.4 1.6L12 14.6l-1.6-4.2L6 8.8l4.4-1.6L12 3Z" fill="#C8F24E"/>
+            <path d="M12 3l1.6 4.2L18 8.8l-4.4 1.6L12 14.6l-1.6-4.2L6 8.8l4.4-1.6L12 3Z" fill="#5EA2FF"/>
           </svg>
           <h3 style="margin-bottom:6px">We're preparing the best model for you</h3>
           <p class="dsubtle" id="obPreparingMsg" style="margin-bottom:0">Training a forecasting model on your uploaded data — this can take a few minutes.</p>
@@ -2205,11 +2205,11 @@
         <!-- Bun — 2x radius (4x area) of the original, drawn after the face
              so it overlaps the forehead the way a big bun naturally would. -->
         <circle cx="16" cy="8" r="7.2" fill="#2B2118"/>
-        <rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>
-        <rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>
-        <line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" stroke-linecap="round"/>
-        <line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>
-        <line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>
+        <rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>
+        <rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>
+        <line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" stroke-linecap="round"/>
+        <line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>
+        <line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>
         <ellipse cx="9.4" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>
         <ellipse cx="22.6" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>
         <circle cx="10.1" cy="18.1" r="0.5" fill="white"/>
@@ -2248,10 +2248,10 @@
         <ellipse cx="166" cy="288" rx="12" ry="10" fill="#E8B685"/>
         <g transform="rotate(-8 34 288)">
           <rect x="10" y="256" width="46" height="60" rx="5" fill="#EDEFF3"/>
-          <rect x="10" y="256" width="46" height="10" rx="5" fill="#54E6C4"/>
+          <rect x="10" y="256" width="46" height="10" rx="5" fill="#56CCF2"/>
           <rect x="18" y="286" width="8" height="20" fill="#7AA2FF"/>
-          <rect x="29" y="278" width="8" height="28" fill="#C8F24E"/>
-          <rect x="40" y="270" width="8" height="36" fill="#54E6C4"/>
+          <rect x="29" y="278" width="8" height="28" fill="#5EA2FF"/>
+          <rect x="40" y="270" width="8" height="36" fill="#56CCF2"/>
         </g>
         <path d="M68 120 Q100 104 132 120 Q150 132 152 175 Q154 230 144 290 Q140 312 100 316 Q60 312 56 290 Q46 230 48 175 Q50 132 68 120 Z" fill="#232A3D"/>
         <path d="M92 122 Q100 150 92 200 L86 300 Q100 308 114 300 L108 200 Q100 150 108 122 Q100 116 92 122 Z" fill="#7AA2FF" opacity=".55"/>
@@ -2259,11 +2259,11 @@
           <ellipse cx="16" cy="14.5" rx="9" ry="7.6" fill="#2B2118"/>
           <ellipse cx="16" cy="19" rx="7.8" ry="9" fill="#E8B685"/>
           <circle cx="16" cy="8" r="7.2" fill="#2B2118"/>
-          <rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>
-          <rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>
-          <line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" stroke-linecap="round"/>
-          <line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>
-          <line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>
+          <rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>
+          <rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>
+          <line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" stroke-linecap="round"/>
+          <line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>
+          <line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>
           <ellipse cx="9.4" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>
           <ellipse cx="22.6" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>
           <circle cx="10.1" cy="18.1" r="0.5" fill="white"/>
@@ -2286,11 +2286,11 @@
               <ellipse cx="16" cy="14.5" rx="9" ry="7.6" fill="#2B2118"/>
               <ellipse cx="16" cy="19" rx="7.8" ry="9" fill="#E8B685"/>
               <circle cx="16" cy="8" r="7.2" fill="#2B2118"/>
-              <rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>
-              <rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>
-              <line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" stroke-linecap="round"/>
-              <line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>
-              <line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>
+              <rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>
+              <rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>
+              <line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" stroke-linecap="round"/>
+              <line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>
+              <line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>
               <ellipse cx="9.4" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>
               <ellipse cx="22.6" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>
               <circle cx="10.1" cy="18.1" r="0.5" fill="white"/>
@@ -2347,11 +2347,11 @@
         <ellipse cx="16" cy="14.5" rx="9" ry="7.6" fill="#2B2118"/>
         <ellipse cx="16" cy="19" rx="7.8" ry="9" fill="#E8B685"/>
         <circle cx="16" cy="8" r="7.2" fill="#2B2118"/>
-        <rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>
-        <rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>
-        <line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" stroke-linecap="round"/>
-        <line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>
-        <line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>
+        <rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>
+        <rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>
+        <line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" stroke-linecap="round"/>
+        <line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>
+        <line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>
         <ellipse cx="9.4" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>
         <ellipse cx="22.6" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>
         <circle cx="10.1" cy="18.1" r="0.5" fill="white"/>
@@ -2378,14 +2378,14 @@
 </div>
 
 <script src="../js/data.js"></script>
-<script src="../js/main.js?v=20261229h"></script>
+<script src="../js/main.js?v=20261230a"></script>
 <script src="../js/theme.js"></script>
 <script src="../js/scenario-forecast.js?v=20261229g"></script>
 <script src="../js/overview-matrix.js?v=20261229h"></script>
 <script src="../js/opportunities.js?v=20261229g"></script>
-<script src="../js/scenarios.js?v=20261229g"></script>
+<script src="../js/scenarios.js?v=20261230a"></script>
 <script src="../js/insights.js?v=20261201d"></script>
-<script src="../js/inventory.js?v=20261126a"></script>
+<script src="../js/inventory.js?v=20261230a"></script>
 <script src="../js/inventory-plan.js?v=20261229b"></script>
 <script src="../js/stock-plan.js?v=20261229a"></script>
 <script src="../js/knowledge.js"></script>
@@ -2396,7 +2396,7 @@
 <script src="../js/discount-schemes.js?v=20261228u"></script>
 <script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin=""></script>
 <script src="../js/india-festivals.js?v=20261124a"></script>
-<script src="../js/onboarding.js?v=20261124a"></script>
+<script src="../js/onboarding.js?v=20261230a"></script>
 <script src="../js/onboarding-visuals.js?v=20261122h"></script>
 <script src="../js/tour.js"></script>
 <script src="../js/qrcode-lib.js"></script>

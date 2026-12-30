@@ -24,7 +24,7 @@
 :root{
   --ink:#0A0E15;--ink-2:#0E141E;--ink-3:#131B27;--ink-4:#1A2433;
   --line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.14);
-  --signal:#C8F24E;--signal-soft:rgba(200,242,78,.14);--mint:#54E6C4;--amber:#FFB547;--red:#FF6B6B;--violet:#A78BFA;
+  --signal:#5EA2FF;--signal-soft:rgba(94,162,255,.14);--mint:#56CCF2;--amber:#FFB547;--red:#FF6B6B;--violet:#A78BFA;
   --text:#EAF0F6;--muted:#8694A6;--muted-2:#5C6878;
   --display:"Bricolage Grotesque",Georgia,serif;--body:"Hanken Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
   color-scheme:dark;
@@ -58,7 +58,7 @@ h1{font:700 clamp(30px,4.4vw,52px)/1.05 var(--display);letter-spacing:-.025em;ma
 @keyframes capin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* app window */
-.win{position:relative;border:1px solid var(--line-2);border-radius:16px;background:var(--ink-2);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(200,242,78,.04);aspect-ratio:16/10.4;min-width:0}
+.win{position:relative;border:1px solid var(--line-2);border-radius:16px;background:var(--ink-2);overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(94,162,255,.04);aspect-ratio:16/10.4;min-width:0}
 .bar{height:34px;display:flex;align-items:center;gap:7px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--ink-3)}
 .bar i{width:10px;height:10px;border-radius:50%;background:#2A3546}
 .bar .url{margin-left:14px;font:12px var(--mono);color:var(--muted);background:var(--ink-2);border:1px solid var(--line);border-radius:7px;padding:3px 12px}
@@ -110,7 +110,7 @@ h1{font:700 clamp(30px,4.4vw,52px)/1.05 var(--display);letter-spacing:-.025em;ma
 .sc{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px}
 .lever{display:grid;gap:12px;align-content:start}
 .sl{height:6px;border-radius:9px;background:var(--ink-4);position:relative;margin:10px 0 4px}
-.sl .knob{position:absolute;top:50%;left:50%;width:16px;height:16px;border-radius:50%;background:var(--signal);transform:translate(-50%,-50%);transition:left 1.6s cubic-bezier(.4,0,.2,1);box-shadow:0 0 0 4px rgba(200,242,78,.2)}
+.sl .knob{position:absolute;top:50%;left:50%;width:16px;height:16px;border-radius:50%;background:var(--signal);transform:translate(-50%,-50%);transition:left 1.6s cubic-bezier(.4,0,.2,1);box-shadow:0 0 0 4px rgba(94,162,255,.2)}
 .sl .tick{position:absolute;top:-4px;left:50%;width:1px;height:14px;background:var(--line-2)}
 .delta{font:700 26px var(--display);color:var(--signal)}
 
@@ -140,8 +140,8 @@ h1{font:700 clamp(30px,4.4vw,52px)/1.05 var(--display);letter-spacing:-.025em;ma
 .fakebtn.press{transform:scale(.94)}
 .live{font:600 12px var(--mono);color:var(--signal);display:flex;align-items:center;gap:7px;opacity:0;transition:opacity .4s}
 .live.in{opacity:1}
-.live i{width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 0 rgba(200,242,78,.6);animation:pulse 1.6s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(200,242,78,0)}100%{box-shadow:0 0 0 0 rgba(200,242,78,0)}}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 0 rgba(94,162,255,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(94,162,255,0)}100%{box-shadow:0 0 0 0 rgba(94,162,255,0)}}
 .cursor{position:absolute;width:18px;height:18px;pointer-events:none;opacity:0;transition:left 1s cubic-bezier(.4,0,.2,1),top 1s cubic-bezier(.4,0,.2,1),opacity .3s;z-index:5}
 .cursor svg{filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
 
@@ -240,9 +240,9 @@ h1{font:700 clamp(30px,4.4vw,52px)/1.05 var(--display);letter-spacing:-.025em;ma
               <text class="axis" x="0" y="34">8k</text><text class="axis" x="0" y="84">6k</text><text class="axis" x="0" y="134">4k</text><text class="axis" x="0" y="184">2k</text>
               <line x1="360" y1="20" x2="360" y2="190" stroke="rgba(255,255,255,.18)" stroke-dasharray="3 4"/>
               <text class="axis" x="366" y="24">today</text>
-              <path class="fade" id="band" d="M360 92 L380 86 L400 90 L420 80 L440 76 L460 82 L480 70 L500 74 L520 66 L540 72 L560 60 L580 64 L580 112 L560 108 L540 118 L520 112 L500 120 L480 116 L460 128 L440 122 L420 126 L400 136 L380 132 L360 108 Z" fill="rgba(200,242,78,.12)"/>
-              <path class="ln draw" id="act" pathLength="1" stroke="#54E6C4" stroke-width="2.4" d="M30 150 L50 142 L70 146 L90 132 L110 138 L130 122 L150 128 L170 116 L190 124 L210 108 L230 114 L250 96 L270 104 L290 92 L310 110 L330 98 L350 102 L360 100"/>
-              <path class="ln draw" id="fc" pathLength="1" stroke="#C8F24E" stroke-width="2.4" d="M360 100 L380 109 L400 113 L420 103 L440 99 L460 105 L480 93 L500 97 L520 89 L540 95 L560 84 L580 88"/>
+              <path class="fade" id="band" d="M360 92 L380 86 L400 90 L420 80 L440 76 L460 82 L480 70 L500 74 L520 66 L540 72 L560 60 L580 64 L580 112 L560 108 L540 118 L520 112 L500 120 L480 116 L460 128 L440 122 L420 126 L400 136 L380 132 L360 108 Z" fill="rgba(94,162,255,.12)"/>
+              <path class="ln draw" id="act" pathLength="1" stroke="#56CCF2" stroke-width="2.4" d="M30 150 L50 142 L70 146 L90 132 L110 138 L130 122 L150 128 L170 116 L190 124 L210 108 L230 114 L250 96 L270 104 L290 92 L310 110 L330 98 L350 102 L360 100"/>
+              <path class="ln draw" id="fc" pathLength="1" stroke="#5EA2FF" stroke-width="2.4" d="M360 100 L380 109 L400 113 L420 103 L440 99 L460 105 L480 93 L500 97 L520 89 L540 95 L560 84 L580 88"/>
             </svg>
           </div>
           <div class="kpis">
@@ -265,8 +265,8 @@ h1{font:700 clamp(30px,4.4vw,52px)/1.05 var(--display);letter-spacing:-.025em;ma
               <svg class="chart" viewBox="0 0 420 220" aria-hidden="true">
                 <g class="grid"><line x1="0" y1="40" x2="420" y2="40"/><line x1="0" y1="100" x2="420" y2="100"/><line x1="0" y1="160" x2="420" y2="160"/></g>
                 <path class="ln" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="4 5" d="M10 150 L50 142 L90 146 L130 132 L170 138 L210 124 L250 128 L290 118 L330 124 L370 110 L410 116"/>
-                <path class="ln draw" id="scn" pathLength="1" stroke="#C8F24E" stroke-width="2.6" d="M10 150 L50 134 L90 134 L130 116 L170 120 L210 104 L250 106 L290 94 L330 98 L370 84 L410 88"/>
-                <text class="axis" x="12" y="200">approved plan - - -</text><text class="axis" x="200" y="200" fill="#C8F24E">price −10% ───</text>
+                <path class="ln draw" id="scn" pathLength="1" stroke="#5EA2FF" stroke-width="2.6" d="M10 150 L50 134 L90 134 L130 116 L170 120 L210 104 L250 106 L290 94 L330 98 L370 84 L410 88"/>
+                <text class="axis" x="12" y="200">approved plan - - -</text><text class="axis" x="200" y="200" fill="#5EA2FF">price −10% ───</text>
               </svg>
             </div>
           </div>

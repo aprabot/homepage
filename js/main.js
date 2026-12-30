@@ -100,13 +100,13 @@
   const ovHasForecast=()=>!!window.DATA&&window.DATA!==SAMPLE_DATA;
   let dashReady=false, curSel='ALL', fcGeom=null, hideBacktest=true, ovHorizon=52;
   const fcVisible={a:true,f:true,w:true};
-  // Chart colours per theme: the dark-theme lime / light-teal / white grid
+  // Chart colours per theme: the dark-theme blues / white grid
   // are too faint on the light theme's white cards.
   function fcPalette(){
     const light=document.documentElement.dataset.theme==='light';
     return light
-      ?{grid:'rgba(17,19,24,.08)',axis:'#52606E',actual:'#0E9384',actualFill:'14,147,132',forecast:'#6E9400',wape:'#3D6FE0',plan:'#8A97A6',divider:'rgba(17,19,24,.22)'}
-      :{grid:'rgba(255,255,255,.06)',axis:'#8694A6',actual:'#54E6C4',actualFill:'84,230,196',forecast:'#C8F24E',wape:'#7AA2FF',plan:'#93A1B5',divider:'rgba(255,255,255,.18)'};
+      ?{grid:'rgba(17,19,24,.08)',axis:'#52606E',actual:'#0A84A8',actualFill:'10,132,168',forecast:'#4B4FD6',wape:'#C2410C',plan:'#8A97A6',divider:'rgba(17,19,24,.22)'}
+      :{grid:'rgba(255,255,255,.06)',axis:'#8694A6',actual:'#0FA8C2',actualFill:'15,168,194',forecast:'#5F79F4',wape:'#E27B3B',plan:'#93A1B5',divider:'rgba(255,255,255,.18)'};
   }
   // Redraw on theme switch so the chart never keeps the other theme's colours.
   new MutationObserver(()=>{ if(dashReady&&window.DATA)drawChart(); })
@@ -284,10 +284,10 @@
       arr.forEach((v,i)=>{if(v==null)return;const x=X(i),y=Y(v);if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);});
       ctx.stroke();ctx.setLineDash([]);};
     const grad=ctx.createLinearGradient(0,padT,0,ch-padB);
-    grad.addColorStop(0,'rgba(84,230,196,.2)');grad.addColorStop(1,'rgba(84,230,196,0)');
+    grad.addColorStop(0,'rgba(15,168,194,.2)');grad.addColorStop(1,'rgba(15,168,194,0)');
     ctx.beginPath();let sx=null;a.forEach((v,i)=>{if(v==null)return;const x=X(i),y=Y(v);if(sx===null){ctx.moveTo(x,y);sx=x;}else ctx.lineTo(x,y);});
     if(sx!==null){ctx.lineTo(X(N-1),Y(0));ctx.lineTo(sx,Y(0));ctx.closePath();ctx.fillStyle=grad;ctx.fill();}
-    line(a,'#54E6C4'); line(f,'#C8F24E',[7,5]);
+    line(a,'#0FA8C2'); line(f,'#5F79F4',[7,5]);
     const backtestTotal=DATA.backtestWeeks||DATA.weeks.length, boundary=backtestTotal-st;
     if(boundary>0&&boundary<N){
       const bx=X(boundary-0.5);
@@ -805,7 +805,7 @@
     let i=Math.round((mx-g.padL)/((g.cw-g.padL-g.padR)/(g.N-1||1)));
     i=Math.max(0,Math.min(g.N-1,i));
     const ctx=cv.getContext('2d');
-    ctx.strokeStyle='rgba(200,242,78,.35)';ctx.setLineDash([3,4]);ctx.beginPath();
+    ctx.strokeStyle='rgba(94,162,255,.35)';ctx.setLineDash([3,4]);ctx.beginPath();
     ctx.moveTo(g.X(i),g.padT);ctx.lineTo(g.X(i),g.ch-g.padB);ctx.stroke();ctx.setLineDash([]);
     const dot=(v,Y,c)=>{if(v==null)return;ctx.fillStyle=c;ctx.beginPath();ctx.arc(g.X(i),Y(v),3.5,0,7);ctx.fill();};
     const P=fcPalette();
@@ -911,11 +911,11 @@
     + '<ellipse cx="16" cy="14.5" rx="9" ry="7.6" fill="#2B2118"/>'
     + '<ellipse cx="16" cy="19" rx="7.8" ry="9" fill="#E8B685"/>'
     + '<circle cx="16" cy="8" r="7.2" fill="#2B2118"/>'
-    + '<rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>'
-    + '<rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(84,230,196,0.1))"/>'
-    + '<line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.3" stroke-linecap="round"/>'
-    + '<line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>'
-    + '<line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#54E6C4)" stroke-width="1.1" stroke-linecap="round"/>'
+    + '<rect x="6" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>'
+    + '<rect x="19" y="16" width="7" height="5.6" rx="2" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" fill="var(--lyra-frame-fill,rgba(86,204,242,0.1))"/>'
+    + '<line x1="13" y1="18.6" x2="19" y2="18.6" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.3" stroke-linecap="round"/>'
+    + '<line x1="6" y1="18" x2="4" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>'
+    + '<line x1="26" y1="18" x2="28" y2="17" stroke="var(--lyra-frame,#56CCF2)" stroke-width="1.1" stroke-linecap="round"/>'
     + '<ellipse cx="9.4" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>'
     + '<ellipse cx="22.6" cy="18.8" rx="1.4" ry="1.6" fill="#1a1a2e"/>'
     + '<circle cx="10.1" cy="18.1" r="0.5" fill="white"/>'
@@ -1037,10 +1037,10 @@
     wrap.appendChild(cv); container.appendChild(wrap);
 
     if(chart.type==='sku_compare'){
-      cbDrawTwoLines(ctx,W,H,chart.a.series,'#54E6C4',chart.b.series,'#C8F24E');
+      cbDrawTwoLines(ctx,W,H,chart.a.series,'#0FA8C2',chart.b.series,'#5F79F4');
       const legend=document.createElement('div'); legend.className='cb-chart-legend';
-      legend.innerHTML=`<span><i style="background:#54E6C4"></i>${chart.a.sku}</span>`+
-                        `<span><i style="background:#C8F24E"></i>${chart.b.sku}</span>`;
+      legend.innerHTML=`<span><i style="background:#0FA8C2"></i>${chart.a.sku}</span>`+
+                        `<span><i style="background:#5F79F4"></i>${chart.b.sku}</span>`;
       wrap.appendChild(legend);
     } else if(chart.type==='range_trend'){
       const weeks=chart.weeks||[], actual=chart.actual||[], forecast=chart.forecast||[];
@@ -1055,11 +1055,11 @@
         // Forecast dashed to match the real dashboard chart's own
         // actual(solid)/forecast(dashed) convention — unlike sku_compare,
         // these two lines ARE an actual/forecast pair, not two peers.
-        cbDrawTwoLines(ctx,W,H,actual,'#54E6C4',forecast,'#C8F24E',[5,3]);
+        cbDrawTwoLines(ctx,W,H,actual,'#0FA8C2',forecast,'#5F79F4',[5,3]);
       }
       const legend=document.createElement('div'); legend.className='cb-chart-legend';
-      legend.innerHTML=(hasActual?'<span><i style="background:#54E6C4"></i>Actual</span>':'')+
-                        '<span><i style="background:#C8F24E"></i>Forecast</span>';
+      legend.innerHTML=(hasActual?'<span><i style="background:#0FA8C2"></i>Actual</span>':'')+
+                        '<span><i style="background:#5F79F4"></i>Forecast</span>';
       wrap.appendChild(legend);
     } else { return; }
     cbBody().scrollTop=cbBody().scrollHeight;
@@ -1089,7 +1089,7 @@
   }
 
   function cbDrawSingleWeekBars(ctx,W,H,actualV,forecastV){
-    const vals=[{label:'Actual',v:actualV,color:'#54E6C4'},{label:'Forecast',v:forecastV,color:'#C8F24E'}]
+    const vals=[{label:'Actual',v:actualV,color:'#0FA8C2'},{label:'Forecast',v:forecastV,color:'#5F79F4'}]
       .filter(x=>x.v!=null);
     if(!vals.length)return;
     const max=Math.max(...vals.map(x=>x.v))*1.2||1;
@@ -1332,7 +1332,7 @@
     cv.width=innerWidth; cv.height=innerHeight;
     document.body.appendChild(cv);
     var ctx=cv.getContext('2d');
-    var colors=['#C8F24E','#54E6C4','#7AA2FF','#ff8585','#ffcf5c'];
+    var colors=['#5F79F4','#0FA8C2','#E27B3B','#ff8585','#ffcf5c'];
     var particles=[];
     for(var i=0;i<90;i++){
       particles.push({
@@ -1519,14 +1519,14 @@
   // trigger below: every click on her avatar cycles her glasses frame to
   // the next color here, applied via the --lyra-frame/--lyra-frame-fill
   // CSS custom properties that every copy of her artwork's stroke/fill
-  // attributes reference (var(--lyra-frame,#54E6C4) etc.) — one place to
+  // attributes reference (var(--lyra-frame,#56CCF2) etc.) — one place to
   // set, and it updates the launcher icon, header orb, tour card, full-
   // body figure, and any freshly-created thinking-indicator avatar all at
   // once, with no per-element DOM work. Deliberately session-only: a
   // plain in-memory index, never written to localStorage, so it resets to
   // the default teal on every fresh page load rather than becoming a
   // saved preference.
-  const FRAME_COLORS = ['#54E6C4', '#C8F24E', '#7AA2FF', '#FF6B9D', '#B18CFF', '#FFA94D'];
+  const FRAME_COLORS = ['#56CCF2', '#5EA2FF', '#7AA2FF', '#FF6B9D', '#B18CFF', '#FFA94D'];
   let frameColorIdx = 0;
   function cycleFrameColor(){
     frameColorIdx = (frameColorIdx + 1) % FRAME_COLORS.length;
@@ -1875,13 +1875,13 @@
       body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1c2330;background:#eef1f5;line-height:1.55}
       .page{max-width:880px;margin:24px auto;background:#fff;box-shadow:0 4px 24px rgba(0,0,0,.08)}
       .hd{background:#0A0E15;color:#fff;padding:30px 40px;display:flex;justify-content:space-between;align-items:flex-end}
-      .hd .logo{font-size:22px;font-weight:700;letter-spacing:-.02em}.hd .logo b{color:#C8F24E}
-      .hd h1{font-size:15px;font-weight:600;color:#C8F24E;margin-top:14px}
+      .hd .logo{font-size:22px;font-weight:700;letter-spacing:-.02em}.hd .logo b{color:#5EA2FF}
+      .hd h1{font-size:15px;font-weight:600;color:#5EA2FF;margin-top:14px}
       .hd .meta{text-align:right;font-size:12px;color:#9fb0c6;line-height:1.7}
       .body{padding:34px 40px}
       h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#6b7787;margin:30px 0 14px;border-bottom:1px solid #e9edf2;padding-bottom:8px}
       h2:first-child{margin-top:0}
-      h2.sec{color:#0A0E15;border-bottom-color:#C8F24E}
+      h2.sec{color:#0A0E15;border-bottom-color:#5EA2FF}
       .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
       .mc{border:1px solid #e9edf2;border-radius:10px;padding:16px}
       .mc-l{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#6b7787}
