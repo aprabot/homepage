@@ -506,7 +506,7 @@
   #ads-plan-list td:last-child button + button{margin-left:6px}
   @media(max-width:860px){.amp-connect-grid{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261229b">
+<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261229c">
 </head>
 <body>
 <div id="sessionRetry" hidden role="status">
@@ -1190,6 +1190,37 @@
           <aside class="inv-plan-panel" id="invPlanPanel" aria-label="How it is worked out"></aside>
         </div>
         <details class="inv-plan-notes"><summary>What this uses</summary><ul id="invPlanNotes"></ul></details>
+      </section>
+
+      <!-- Stock plan from the forecast pipeline (stock_plan.py, run with --stock-file): units to
+           order per SKU x site. See js/stock-plan.js. -->
+      <section class="inv-plan inv-sp" id="invSp" aria-labelledby="invSpTitle" hidden>
+        <div class="inv-sp-head">
+          <div><h2 id="invSpTitle">Units to order by site</h2>
+            <p class="dsubtle" id="invSpSub"></p></div>
+        </div>
+        <p class="inv-sp-warn" id="invSpWarn" role="note" hidden></p>
+        <div class="inv-kpis inv-sp-kpis" aria-live="polite">
+          <div class="inv-kpi" id="invSpKpiUnits"><span>Units to order</span><b>—</b><small></small></div>
+          <div class="inv-kpi" id="invSpKpiPairs"><span>SKU × site to order</span><b>—</b><small></small></div>
+          <div class="inv-kpi" id="invSpKpiOut"><span>Run out in 28 days</span><b>—</b><small></small></div>
+          <div class="inv-kpi" id="invSpKpiLead"><span>Median lead time</span><b>—</b><small></small></div>
+        </div>
+        <div class="inv-plan-bar inv-sp-bar">
+          <div class="inv-chips" id="invSpFilters"></div>
+          <div class="inv-plan-acts">
+            <input type="search" id="invSpSearch" class="inv-sp-search" placeholder="Search SKU" aria-label="Search SKU" autocomplete="off">
+            <select id="invSpSite" aria-label="Site"><option value="">All sites</option></select>
+            <button type="button" class="dbtn inv-stock-ghost" id="invSpCsv">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-wrap"><table class="dtable inv-plan-tbl inv-sp-tbl">
+          <thead><tr><th scope="col">SKU</th><th scope="col">Site</th><th scope="col" class="n">On hand</th><th scope="col" class="n">On order</th>
+            <th scope="col" class="n" title="Average days between deliveries of the SKU">Lead time</th><th scope="col" class="n">Daily demand</th>
+            <th scope="col" class="n" id="invSpNeedHead">Stock needed</th><th scope="col">Runs out</th><th scope="col" class="n">To order</th><th scope="col">Order by</th></tr></thead>
+          <tbody id="invSpRows"></tbody></table></div>
+        <button type="button" class="dbtn inv-stock-ghost inv-sp-more" id="invSpMore" hidden>Show more</button>
+        <details class="inv-plan-notes"><summary>How it is worked out</summary><ul id="invSpNotes"></ul></details>
       </section>
 
     </div>
@@ -2356,6 +2387,7 @@
 <script src="../js/insights.js?v=20261201d"></script>
 <script src="../js/inventory.js?v=20261126a"></script>
 <script src="../js/inventory-plan.js?v=20261229b"></script>
+<script src="../js/stock-plan.js?v=20261229a"></script>
 <script src="../js/knowledge.js"></script>
 <script src="../js/support.js"></script>
 <script src="../js/ads.js?v=20261130c"></script>

@@ -240,3 +240,47 @@ def summarize_stock(data, filename, sku_map, today):
                 for sku, sites in found.items()},
             'rows_used': used, 'rows_skipped': skipped, 'skus_unmatched': len(unmatched),
             'as_of': max(days).isoformat() if days else None}
+
+
+def stock_csv(data, filename, sku_map, today):
+    """The stock file as the forecast pipeline reads it (pipeline.py --stock-file):
+    sku, site_code, on_hand, as_of, in_transit, open_po, one row per readable line.
+    SKUs are the codes in the sales file: a SKU written as shown in APRABot
+    (SKU-001) is turned back into its code. Rows without a site are left out,
+    since the stock plan is per SKU and site."""
+    rows = iter(_rows(data, filename))
+    header = [str(h).strip().lower().lstrip('﻿').replace(' ', '_').replace('-', '_') for h in next(rows, [])]
+
+    def col(names):
+        return next((header.index(n) for n in names if n in header), None)
+    c_sku, c_site, c_date = col(SKU_COLS), col(SITE_COLS), col(AS_OF_COLS)
+    c_stock = {k: col(names) for k, names in STOCK_COLS.items()}
+    if c_sku is None or c_site is None or c_stock['present'] is None:
+        return None
+    code = {str(k).strip().upper(): str(k).strip() for k in sku_map}
+    code.update({str(v).strip().upper(): str(k).strip() for k, v in sku_map.items()})
+    lines = []
+    for n, row in enumerate(rows):
+        if n >= MAX_ROWS:
+            raise InboundError('The file has too many rows.')
+        cell = lambda c: str(row[c]).strip() if c is not None and c < len(row) else ''
+        raw, site = cell(c_sku), cell(c_site)[:60]
+        present = _units(cell(c_stock['present'])) if cell(c_stock['present']) else None
+        if not raw or not site or present is None:
+            continue
+        day = _date(cell(c_date)) if cell(c_date) else None
+        if cell(c_date) and (day is None or day > today + timedelta(days=1)):
+            continue
+        extra = ['' if v is None else _num(v) for v in
+                 (_units(cell(c_stock[k])) if cell(c_stock[k]) else None for k in ('intransit', 'openpo'))]
+        lines.append([code.get(raw.upper(), raw), site, _num(present), day, *extra])
+    if not lines:
+        return None
+    # The pipeline needs a date on every row or none: an undated row is taken as of the newest count.
+    newest = max((x[3] for x in lines if x[3]), default=None)
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator='\n')
+    w.writerow(['sku', 'site_code', 'on_hand'] + (['as_of'] if newest else []) + ['in_transit', 'open_po'])
+    for x in lines:
+        w.writerow(x[:3] + ([(x[3] or newest).isoformat()] if newest else []) + x[4:])
+    return out.getvalue()
