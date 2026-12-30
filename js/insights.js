@@ -13,6 +13,7 @@
     if (fetchPromise) return fetchPromise;
     fetchPromise = APRA_SESSION.fetch(INSIGHTS_API)
       .then(function (r) {
+        if (r.status === 404) { var none = new Error('none'); none.none = true; throw none; } // no brief written yet
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       })
@@ -88,6 +89,8 @@
     if (!input.value || input.value === lastPrefill) { input.value = question; lastPrefill = question; }
     input.focus();
   }
+  window.askLyra = askLyra; // also used by js/insights-story.js
+
   function askBtn(question, about) {
     var b = node('button', 'ins-ask', 'Ask Lyra');
     b.type = 'button';
@@ -356,7 +359,9 @@
       .catch(function (err) {
         loadingEl.style.display = 'none';
         errorEl.style.display = '';
-        errorEl.textContent = 'Could not load insights right now (' + err.message + ').';
+        errorEl.textContent = err && err.none
+          ? 'Lyra writes a brief here each time a forecast is approved. There isn’t one for the current plan yet.'
+          : 'Could not load insights right now (' + err.message + ').';
       });
   };
 
