@@ -370,12 +370,12 @@
   // Generic day/week-bucketed line chart, reused for both shipment volume
   // and temperature. Non-negative series (units) keep a zero baseline;
   // series that dip below zero (temperature) get their own min instead.
-  // Per-theme chart colours — the dark theme's lime line and white grid are
+  // Per-theme chart colours — the dark theme's blue line and white grid are
   // too faint on the light theme's white cards.
   function chartPalette() {
     return document.documentElement.dataset.theme === 'light'
-      ? { grid: 'rgba(17,19,24,.08)', axis: '#52606E', line: '#5A8A00', fill: '90,138,0' }
-      : { grid: 'rgba(255,255,255,.06)', axis: '#8694A6', line: '#C8F24E', fill: '200,242,78' };
+      ? { grid: 'rgba(17,19,24,.08)', axis: '#52606E', line: '#1D5FD1', fill: '29,95,209' }
+      : { grid: 'rgba(255,255,255,.06)', axis: '#8694A6', line: '#5EA2FF', fill: '94,162,255' };
   }
 
   // Last drawing of each chart, so a theme switch can redraw it in the new colours.

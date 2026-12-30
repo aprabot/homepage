@@ -33,9 +33,9 @@ body {
   font-size:11px;
   letter-spacing:.16em;
   text-transform:uppercase;
-  color:#C8F24E;
-  border:1px solid rgba(200,242,78,.2);
-  background:rgba(200,242,78,.05);
+  color:#5EA2FF;
+  border:1px solid rgba(94,162,255,.2);
+  background:rgba(94,162,255,.05);
   padding:6px 14px;
   border-radius:100px;
   margin-bottom:18px;
@@ -79,7 +79,7 @@ body {
 
 <div class="hdr">
   <div class="badge">
-    <svg width="7" height="7"><circle cx="3.5" cy="3.5" r="3.5" fill="#C8F24E"/></svg>
+    <svg width="7" height="7"><circle cx="3.5" cy="3.5" r="3.5" fill="#5EA2FF"/></svg>
     AWS Architecture
   </div>
   <h1>APRABot Platform — Component Diagram</h1>
@@ -90,7 +90,7 @@ body {
 <svg viewBox="0 0 1150 1280" width="100%" xmlns="http://www.w3.org/2000/svg" style="display:block">
 <defs>
   <marker id="arr-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
-    <polygon points="0 0,9 3.5,0 7" fill="#54E6C4"/>
+    <polygon points="0 0,9 3.5,0 7" fill="#56CCF2"/>
   </marker>
   <marker id="arr-orange" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
     <polygon points="0 0,9 3.5,0 7" fill="#FF9900"/>
@@ -99,7 +99,7 @@ body {
     <polygon points="0 0,9 3.5,0 7" fill="#A855F7"/>
   </marker>
   <marker id="arr-green" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
-    <polygon points="0 0,9 3.5,0 7" fill="#C8F24E"/>
+    <polygon points="0 0,9 3.5,0 7" fill="#5EA2FF"/>
   </marker>
   <marker id="arr-gray" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
     <polygon points="0 0,9 3.5,0 7" fill="#555"/>
@@ -130,8 +130,8 @@ body {
 <text x="22" y="376" font-size="9.5" fill="#4a2870" letter-spacing=".14em" font-family="JetBrains Mono,monospace" font-weight="500">ML PIPELINE  ·  WEEKLY SCHEDULED</text>
 
 <!-- 4. Forecast Output -->
-<rect x="8" y="543" width="1134" height="112" rx="14" fill="#0c160c" stroke="#182818" stroke-width="1"/>
-<text x="22" y="559" font-size="9.5" fill="#2a562a" letter-spacing=".14em" font-family="JetBrains Mono,monospace" font-weight="500">FORECAST OUTPUT</text>
+<rect x="8" y="543" width="1134" height="112" rx="14" fill="#0C1220" stroke="#18202E" stroke-width="1"/>
+<text x="22" y="559" font-size="9.5" fill="#2A4570" letter-spacing=".14em" font-family="JetBrains Mono,monospace" font-weight="500">FORECAST OUTPUT</text>
 
 <!-- 5. Intelligence + Portal -->
 <rect x="8" y="676" width="1134" height="586" rx="14" fill="#0e0e0e" stroke="#202020" stroke-width="1"/>
@@ -315,7 +315,7 @@ body {
 ============================================================ -->
 
 <!-- S3 Forecast Results -->
-<rect x="348" y="566" width="454" height="76" rx="10" fill="#0e1c0e" stroke="#1e3c1e" stroke-width="1.5"/>
+<rect x="348" y="566" width="454" height="76" rx="10" fill="#0E1626" stroke="#1E2E4C" stroke-width="1.5"/>
 <rect x="348" y="566" width="4" height="76" rx="2" fill="#22C55E"/>
 <!-- bucket icon small -->
 <g transform="translate(370,578)">
@@ -327,8 +327,8 @@ body {
 <rect x="728" y="572" width="62" height="20" rx="4" fill="rgba(34,197,94,.12)" stroke="rgba(34,197,94,.3)" stroke-width="1"/>
 <text x="759" y="586" font-size="9" fill="#22C55E" text-anchor="middle" font-family="JetBrains Mono,monospace">S3</text>
 <text x="406" y="597" font-size="13" fill="#ddd" font-weight="600" font-family="Hanken Grotesk,sans-serif">S3 — Forecast Results</text>
-<text x="406" y="614" font-size="10.5" fill="#3a7a3a" font-family="Hanken Grotesk,sans-serif">Per-SKU weekly forecast · WAPE · accuracy metadata · model version</text>
-<text x="406" y="630" font-size="10" fill="#2a5a2a" font-family="Hanken Grotesk,sans-serif">Partitioned by run_date · company · SKU prefix · Lifecycle policy 18 months</text>
+<text x="406" y="614" font-size="10.5" fill="#3A5F9A" font-family="Hanken Grotesk,sans-serif">Per-SKU weekly forecast · WAPE · accuracy metadata · model version</text>
+<text x="406" y="630" font-size="10" fill="#2A4570" font-family="Hanken Grotesk,sans-serif">Partitioned by run_date · company · SKU prefix · Lifecycle policy 18 months</text>
 
 
 <!-- ============================================================
@@ -419,7 +419,7 @@ body {
 <text x="709" y="882" font-size="8" fill="#6d28d9" text-anchor="middle" font-family="JetBrains Mono,monospace">OpenSearch</text>
 
 <!-- ---- AMAZON ATHENA ---- -->
-<rect x="62" y="944" width="218" height="92" rx="9" fill="#0a1808" stroke="#FF9900" stroke-width="1.5"/>
+<rect x="62" y="944" width="218" height="92" rx="9" fill="#0A111E" stroke="#FF9900" stroke-width="1.5"/>
 <rect x="62" y="944" width="4" height="92" rx="2" fill="#FF9900"/>
 <!-- magnifier/query icon -->
 <g transform="translate(82,956)">
@@ -457,7 +457,7 @@ body {
 <text x="218" y="1178" font-size="8" fill="#0891b2" text-anchor="middle" font-family="JetBrains Mono,monospace">structured queries</text>
 
 <!-- ---- ANALYSIS AGENT ---- -->
-<rect x="456" y="1068" width="218" height="122" rx="9" fill="#081808" stroke="#16a34a" stroke-width="1.5"/>
+<rect x="456" y="1068" width="218" height="122" rx="9" fill="#08101E" stroke="#16a34a" stroke-width="1.5"/>
 <rect x="456" y="1068" width="4" height="122" rx="2" fill="#16a34a"/>
 <!-- chart icon -->
 <g transform="translate(476,1085)">
@@ -477,8 +477,8 @@ body {
 <text x="616" y="1178" font-size="8" fill="#16a34a" text-anchor="middle" font-family="JetBrains Mono,monospace">insight synthesis</text>
 
 <!-- "→ Response to Customer" exit label -->
-<text x="690" y="1125" font-size="8.5" fill="#C8F24E" font-family="JetBrains Mono,monospace">→ Response</text>
-<text x="690" y="1138" font-size="8.5" fill="#C8F24E" font-family="JetBrains Mono,monospace">to Customer</text>
+<text x="690" y="1125" font-size="8.5" fill="#5EA2FF" font-family="JetBrains Mono,monospace">→ Response</text>
+<text x="690" y="1138" font-size="8.5" fill="#5EA2FF" font-family="JetBrains Mono,monospace">to Customer</text>
 
 
 <!-- ============================================================
@@ -518,35 +518,35 @@ body {
 <text x="917" y="902" font-size="8" fill="#3B82F6" text-anchor="middle" font-family="JetBrains Mono,monospace">MFA/SSO</text>
 
 <!-- APRABot Portal -->
-<rect x="790" y="922" width="342" height="296" rx="10" fill="#0e1408" stroke="#253a10" stroke-width="2"/>
-<rect x="790" y="922" width="4" height="296" rx="2" fill="#C8F24E"/>
-<rect x="790" y="922" width="342" height="296" rx="10" fill="none" stroke="#C8F24E" stroke-width="1" opacity=".22"/>
+<rect x="790" y="922" width="342" height="296" rx="10" fill="#0E1220" stroke="#142846" stroke-width="2"/>
+<rect x="790" y="922" width="4" height="296" rx="2" fill="#5EA2FF"/>
+<rect x="790" y="922" width="342" height="296" rx="10" fill="none" stroke="#5EA2FF" stroke-width="1" opacity=".22"/>
 <g transform="translate(814,940)">
-  <rect x="0" y="0" width="24" height="24" rx="5" fill="none" stroke="#C8F24E" stroke-width="1.5"/>
-  <path d="M4 16 L9 11 L13 14 L20 6" stroke="#54E6C4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16 6 H20 V10" stroke="#C8F24E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="0" y="0" width="24" height="24" rx="5" fill="none" stroke="#5EA2FF" stroke-width="1.5"/>
+  <path d="M4 16 L9 11 L13 14 L20 6" stroke="#56CCF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 6 H20 V10" stroke="#5EA2FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 <text x="852" y="958" font-size="14" fill="#fff" font-weight="700" font-family="Hanken Grotesk,sans-serif">APRABot Portal</text>
-<text x="852" y="975" font-size="10" fill="#8aaa40" font-family="Hanken Grotesk,sans-serif">Planner Dashboard · S&amp;OP Module</text>
-<text x="808" y="998" font-size="9.5" fill="#6a8830" font-family="Hanken Grotesk,sans-serif">• SKU-level forecast charts &amp; accuracy</text>
-<text x="808" y="1015" font-size="9.5" fill="#6a8830" font-family="Hanken Grotesk,sans-serif">• Weekly WAPE trends &amp; signals</text>
-<text x="808" y="1032" font-size="9.5" fill="#6a8830" font-family="Hanken Grotesk,sans-serif">• AI explainability panel (Lyra)</text>
-<text x="808" y="1049" font-size="9.5" fill="#6a8830" font-family="Hanken Grotesk,sans-serif">• Natural language Q&amp;A chatbot</text>
-<text x="808" y="1066" font-size="9.5" fill="#6a8830" font-family="Hanken Grotesk,sans-serif">• Scenario planning &amp; overrides</text>
-<text x="808" y="1083" font-size="9.5" fill="#6a8830" font-family="Hanken Grotesk,sans-serif">• S&amp;OP report generation</text>
-<text x="808" y="1100" font-size="9.5" fill="#6a8830" font-family="Hanken Grotesk,sans-serif">• CSV export &amp; snapshots</text>
-<rect x="804" y="1116" width="100" height="13" rx="3" fill="rgba(200,242,78,.1)" stroke="rgba(200,242,78,.25)" stroke-width="1"/>
-<text x="854" y="1126" font-size="8" fill="#C8F24E" text-anchor="middle" font-family="JetBrains Mono,monospace">React + CloudFront</text>
-<rect x="914" y="1116" width="84" height="13" rx="3" fill="rgba(200,242,78,.1)" stroke="rgba(200,242,78,.25)" stroke-width="1"/>
-<text x="956" y="1126" font-size="8" fill="#C8F24E" text-anchor="middle" font-family="JetBrains Mono,monospace">S3 Static Host</text>
-<rect x="804" y="1136" width="70" height="13" rx="3" fill="rgba(200,242,78,.1)" stroke="rgba(200,242,78,.25)" stroke-width="1"/>
-<text x="839" y="1146" font-size="8" fill="#C8F24E" text-anchor="middle" font-family="JetBrains Mono,monospace">WAF + TLS</text>
-<rect x="884" y="1136" width="80" height="13" rx="3" fill="rgba(200,242,78,.1)" stroke="rgba(200,242,78,.25)" stroke-width="1"/>
-<text x="924" y="1146" font-size="8" fill="#C8F24E" text-anchor="middle" font-family="JetBrains Mono,monospace">CloudWatch</text>
-<rect x="804" y="1156" width="90" height="13" rx="3" fill="rgba(200,242,78,.1)" stroke="rgba(200,242,78,.25)" stroke-width="1"/>
-<text x="849" y="1166" font-size="8" fill="#C8F24E" text-anchor="middle" font-family="JetBrains Mono,monospace">Cognito AuthZ</text>
-<rect x="904" y="1156" width="80" height="13" rx="3" fill="rgba(200,242,78,.1)" stroke="rgba(200,242,78,.25)" stroke-width="1"/>
-<text x="944" y="1166" font-size="8" fill="#C8F24E" text-anchor="middle" font-family="JetBrains Mono,monospace">Multi-tenant</text>
+<text x="852" y="975" font-size="10" fill="#7A9CD6" font-family="Hanken Grotesk,sans-serif">Planner Dashboard · S&amp;OP Module</text>
+<text x="808" y="998" font-size="9.5" fill="#5B7BB0" font-family="Hanken Grotesk,sans-serif">• SKU-level forecast charts &amp; accuracy</text>
+<text x="808" y="1015" font-size="9.5" fill="#5B7BB0" font-family="Hanken Grotesk,sans-serif">• Weekly WAPE trends &amp; signals</text>
+<text x="808" y="1032" font-size="9.5" fill="#5B7BB0" font-family="Hanken Grotesk,sans-serif">• AI explainability panel (Lyra)</text>
+<text x="808" y="1049" font-size="9.5" fill="#5B7BB0" font-family="Hanken Grotesk,sans-serif">• Natural language Q&amp;A chatbot</text>
+<text x="808" y="1066" font-size="9.5" fill="#5B7BB0" font-family="Hanken Grotesk,sans-serif">• Scenario planning &amp; overrides</text>
+<text x="808" y="1083" font-size="9.5" fill="#5B7BB0" font-family="Hanken Grotesk,sans-serif">• S&amp;OP report generation</text>
+<text x="808" y="1100" font-size="9.5" fill="#5B7BB0" font-family="Hanken Grotesk,sans-serif">• CSV export &amp; snapshots</text>
+<rect x="804" y="1116" width="100" height="13" rx="3" fill="rgba(94,162,255,.1)" stroke="rgba(94,162,255,.25)" stroke-width="1"/>
+<text x="854" y="1126" font-size="8" fill="#5EA2FF" text-anchor="middle" font-family="JetBrains Mono,monospace">React + CloudFront</text>
+<rect x="914" y="1116" width="84" height="13" rx="3" fill="rgba(94,162,255,.1)" stroke="rgba(94,162,255,.25)" stroke-width="1"/>
+<text x="956" y="1126" font-size="8" fill="#5EA2FF" text-anchor="middle" font-family="JetBrains Mono,monospace">S3 Static Host</text>
+<rect x="804" y="1136" width="70" height="13" rx="3" fill="rgba(94,162,255,.1)" stroke="rgba(94,162,255,.25)" stroke-width="1"/>
+<text x="839" y="1146" font-size="8" fill="#5EA2FF" text-anchor="middle" font-family="JetBrains Mono,monospace">WAF + TLS</text>
+<rect x="884" y="1136" width="80" height="13" rx="3" fill="rgba(94,162,255,.1)" stroke="rgba(94,162,255,.25)" stroke-width="1"/>
+<text x="924" y="1146" font-size="8" fill="#5EA2FF" text-anchor="middle" font-family="JetBrains Mono,monospace">CloudWatch</text>
+<rect x="804" y="1156" width="90" height="13" rx="3" fill="rgba(94,162,255,.1)" stroke="rgba(94,162,255,.25)" stroke-width="1"/>
+<text x="849" y="1166" font-size="8" fill="#5EA2FF" text-anchor="middle" font-family="JetBrains Mono,monospace">Cognito AuthZ</text>
+<rect x="904" y="1156" width="80" height="13" rx="3" fill="rgba(94,162,255,.1)" stroke="rgba(94,162,255,.25)" stroke-width="1"/>
+<text x="944" y="1166" font-size="8" fill="#5EA2FF" text-anchor="middle" font-family="JetBrains Mono,monospace">Multi-tenant</text>
 
 
 <!-- ============================================================
@@ -559,8 +559,8 @@ body {
 <path d="M 562 152 C 562 185 420 195 420 212" stroke="#555" stroke-width="1.5" fill="none" marker-end="url(#arr-gray)" stroke-dasharray="4,3"/>
 
 <!-- Data Pipeline → S3 Raw -->
-<path d="M 558 266 L 618 266" stroke="#54E6C4" stroke-width="2" fill="none" marker-end="url(#arr-teal)"/>
-<text x="583" y="258" font-size="9" fill="#54E6C4" text-anchor="middle" font-family="JetBrains Mono,monospace">ETL output</text>
+<path d="M 558 266 L 618 266" stroke="#56CCF2" stroke-width="2" fill="none" marker-end="url(#arr-teal)"/>
+<text x="583" y="258" font-size="9" fill="#56CCF2" text-anchor="middle" font-family="JetBrains Mono,monospace">ETL output</text>
 
 <!-- S3 Raw → SageMaker -->
 <path d="M 876 320 C 876 355 760 370 760 382" stroke="#FF9900" stroke-width="1.5" fill="none" marker-end="url(#arr-orange)" stroke-dasharray="5,3"/>
@@ -571,16 +571,16 @@ body {
 <text x="358" y="434" font-size="9" fill="#FF9900" text-anchor="middle" font-family="JetBrains Mono,monospace">trigger</text>
 
 <!-- SageMaker → S3 Forecast -->
-<path d="M 575 502 L 575 566" stroke="#54E6C4" stroke-width="2" fill="none" marker-end="url(#arr-teal)"/>
-<text x="614" y="538" font-size="9" fill="#54E6C4" font-family="JetBrains Mono,monospace">writes output</text>
+<path d="M 575 502 L 575 566" stroke="#56CCF2" stroke-width="2" fill="none" marker-end="url(#arr-teal)"/>
+<text x="614" y="538" font-size="9" fill="#56CCF2" font-family="JetBrains Mono,monospace">writes output</text>
 
 <!-- S3 Forecast → Amazon Athena (routes along left margin) -->
 <path d="M 420 642 C 420 672 15 672 15 982 L 62 982" stroke="#FF9900" stroke-width="1.5" fill="none" marker-end="url(#arr-orange)"/>
 <text x="245" y="668" font-size="9" fill="#FF9900" text-anchor="middle" font-family="JetBrains Mono,monospace">S3 → Athena</text>
 
 <!-- S3 Forecast → API Gateway (right side, served via API) -->
-<path d="M 700 604 C 790 604 830 660 830 698" stroke="#54E6C4" stroke-width="1.5" fill="none" marker-end="url(#arr-teal)"/>
-<text x="790" y="648" font-size="9" fill="#54E6C4" text-anchor="middle" font-family="JetBrains Mono,monospace">served via API</text>
+<path d="M 700 604 C 790 604 830 660 830 698" stroke="#56CCF2" stroke-width="1.5" fill="none" marker-end="url(#arr-teal)"/>
+<text x="790" y="648" font-size="9" fill="#56CCF2" text-anchor="middle" font-family="JetBrains Mono,monospace">served via API</text>
 
 <!-- ====== INTERNAL ARROWS — MULTI-AGENT ====== -->
 
@@ -608,17 +608,17 @@ body {
 
 <!-- Executor Agent → Analysis Agent (raw results) -->
 <path d="M 280 1129 L 456 1129" stroke="#0891b2" stroke-width="1.5" fill="none" marker-end="url(#arr-teal)"/>
-<text x="368" y="1122" font-size="8" fill="#54E6C4" text-anchor="middle" font-family="JetBrains Mono,monospace">query results</text>
+<text x="368" y="1122" font-size="8" fill="#56CCF2" text-anchor="middle" font-family="JetBrains Mono,monospace">query results</text>
 
 <!-- Analysis Agent exits right → Portal -->
 <path d="M 674 1129 L 790 1129" stroke="#16a34a" stroke-width="2" fill="none" marker-end="url(#arr-green)"/>
-<text x="732" y="1122" font-size="8" fill="#C8F24E" text-anchor="middle" font-family="JetBrains Mono,monospace">response</text>
+<text x="732" y="1122" font-size="8" fill="#5EA2FF" text-anchor="middle" font-family="JetBrains Mono,monospace">response</text>
 
 <!-- ====== RIGHT COLUMN ARROWS ====== -->
 
 <!-- Portal → API Gateway (user sends query, upward left-side) -->
-<path d="M 800 922 L 800 798" stroke="#C8F24E" stroke-width="1.5" fill="none" marker-end="url(#arr-green)" stroke-dasharray="4,3"/>
-<text x="778" y="862" font-size="8" fill="#C8F24E" text-anchor="end" font-family="JetBrains Mono,monospace">user query</text>
+<path d="M 800 922 L 800 798" stroke="#5EA2FF" stroke-width="1.5" fill="none" marker-end="url(#arr-green)" stroke-dasharray="4,3"/>
+<text x="778" y="862" font-size="8" fill="#5EA2FF" text-anchor="end" font-family="JetBrains Mono,monospace">user query</text>
 
 <!-- API GW → Multi-agent system (routes query to Orchestrator via outer box right edge) -->
 <path d="M 790 748 C 780 748 775 855 768 855 L 525 855" stroke="#3B82F6" stroke-width="1.5" fill="none" marker-end="url(#arr-green)" stroke-dasharray="5,3"/>
@@ -656,13 +656,13 @@ body {
     <span>AI Agents (Bedrock)</span>
   </div>
   <div class="legend-item">
-    <div class="legend-dot" style="background:#C8F24E"></div>
+    <div class="legend-dot" style="background:#5EA2FF"></div>
     <span>APRABot Portal</span>
   </div>
   <div class="legend-item">
     <svg width="28" height="10" style="margin-top:1px">
-      <line x1="0" y1="5" x2="20" y2="5" stroke="#54E6C4" stroke-width="2" marker-end="url(#arr-teal-leg)"/>
-      <defs><marker id="arr-teal-leg" markerWidth="6" markerHeight="5" refX="5" refY="2.5" orient="auto"><polygon points="0 0,6 2.5,0 5" fill="#54E6C4"/></marker></defs>
+      <line x1="0" y1="5" x2="20" y2="5" stroke="#56CCF2" stroke-width="2" marker-end="url(#arr-teal-leg)"/>
+      <defs><marker id="arr-teal-leg" markerWidth="6" markerHeight="5" refX="5" refY="2.5" orient="auto"><polygon points="0 0,6 2.5,0 5" fill="#56CCF2"/></marker></defs>
     </svg>
     <span>Data flow</span>
   </div>

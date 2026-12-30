@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=20261230a">
 <style>
   .sec-hero{padding:80px 0 56px;position:relative;z-index:2}
   .sec-hero .kicker{display:block;margin-bottom:16px}
@@ -34,7 +34,7 @@
   .trust-item{padding:28px 24px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
   .trust-item:last-child{border-right:none}
   .trust-item .ti-icon{width:36px;height:36px;border-radius:9px;background:var(--signal-soft);
-    border:1px solid rgba(200,242,78,.25);display:flex;align-items:center;justify-content:center;color:var(--signal)}
+    border:1px solid rgba(94,162,255,.25);display:flex;align-items:center;justify-content:center;color:var(--signal)}
   .trust-item .ti-icon svg{width:18px;height:18px}
   .trust-item b{font-family:var(--display);font-weight:600;font-size:1rem;letter-spacing:-.01em;display:block}
   .trust-item span{font-size:.88rem;color:var(--muted)}
@@ -63,7 +63,7 @@
   .pillar::after{content:"";position:absolute;left:0;top:0;height:2px;width:0;background:var(--signal);transition:width .4s}
   .pillar:hover::after{width:100%}
   .pillar .ic{width:44px;height:44px;border-radius:11px;background:var(--signal-soft);
-    border:1px solid rgba(200,242,78,.25);display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(94,162,255,.25);display:flex;align-items:center;justify-content:center;
     color:var(--signal);margin-bottom:18px}
   .pillar .ic svg{width:20px;height:20px}
   .pillar h3{font-family:var(--display);font-weight:600;font-size:1.1rem;letter-spacing:-.015em;margin-bottom:9px}
@@ -94,7 +94,7 @@
   .privacy-table tr:hover td{background:rgba(255,255,255,.02)}
   .privacy-table td:first-child{color:var(--text);font-weight:500;font-size:.93rem;white-space:nowrap}
 
-  .contact-band{background:radial-gradient(circle at 50% 0%,rgba(200,242,78,.1),transparent 60%),var(--ink-2);
+  .contact-band{background:radial-gradient(circle at 50% 0%,rgba(94,162,255,.1),transparent 60%),var(--ink-2);
     border:1px solid var(--line-2);border-radius:20px;padding:56px 48px;text-align:center;margin-top:72px}
   .contact-band h2{font-family:var(--display);font-weight:600;font-size:clamp(1.6rem,2.8vw,2.2rem);
     letter-spacing:-.025em;margin-bottom:14px}
@@ -407,6 +407,6 @@
   addEventListener('scroll', () => hdr.classList.toggle('scrolled', scrollY > 20));
 </script>
 <script src="js/theme.js"></script>
-<script src="js/apy.js"></script>
+<script src="js/apy.js?v=20261230a"></script>
 </body>
 </html>

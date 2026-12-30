@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/styles.css?v=20261230a">
 <style>
   .about-hero{padding:88px 0 64px;position:relative;z-index:2}
   .about-hero .kicker{display:block;margin-bottom:16px}
@@ -64,7 +64,7 @@
   .titem::before{content:"";position:absolute;left:-25px;top:6px;width:10px;height:10px;
     border-radius:50%;background:var(--ink);border:2px solid var(--line-2)}
   .titem.hl::before{background:var(--signal);border-color:var(--signal);
-    box-shadow:0 0 10px rgba(200,242,78,.5)}
+    box-shadow:0 0 10px rgba(94,162,255,.5)}
   .titem .yr{font-family:var(--mono);font-size:11.5px;color:var(--signal);letter-spacing:.08em;margin-bottom:6px}
   .titem h3{font-family:var(--display);font-weight:600;font-size:1.1rem;letter-spacing:-.015em;margin-bottom:6px}
   .titem p{color:var(--muted);font-size:.95rem;line-height:1.7;margin:0;max-width:560px}
@@ -104,7 +104,7 @@
   .member p{color:var(--muted);font-size:.9rem;line-height:1.65;margin:0}
 
   /* cta */
-  .about-cta{background:radial-gradient(circle at 50% 0%,rgba(200,242,78,.1),transparent 60%),var(--ink-2);
+  .about-cta{background:radial-gradient(circle at 50% 0%,rgba(94,162,255,.1),transparent 60%),var(--ink-2);
     border:1px solid var(--line-2);border-radius:20px;padding:64px 48px;text-align:center;margin-top:72px}
   .about-cta h2{font-family:var(--display);font-weight:600;font-size:clamp(1.7rem,3vw,2.4rem);
     letter-spacing:-.025em;margin-bottom:14px}
@@ -298,6 +298,6 @@
   addEventListener('scroll', () => hdr.classList.toggle('scrolled', scrollY > 20));
 </script>
 <script src="js/theme.js"></script>
-<script src="js/apy.js"></script>
+<script src="js/apy.js?v=20261230a"></script>
 </body>
 </html>

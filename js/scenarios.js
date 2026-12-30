@@ -1462,9 +1462,9 @@
       '</div>' +
       '<div class="dchart cmp-chart-box" style="position:relative"><canvas id="cmpCanvas"></canvas></div>' +
       '<div class="chart-legend" id="cmpLegend">' +
-      '<span class="lgd-item" data-k="a"><i style="background:#54E6C4"></i>Actual</span>' +
-      '<span class="lgd-item" data-k="fA"><i style="background:#C8F24E;border-radius:0;height:0;border-top:2px dashed #C8F24E"></i>' + escapeHtml(metas[0].label) + '</span>' +
-      '<span class="lgd-item" data-k="fB"><i style="background:#7AA2FF;border-radius:0;height:0;border-top:2px dashed #7AA2FF"></i>' + escapeHtml(metas[1].label) + '</span>' +
+      '<span class="lgd-item" data-k="a"><i style="background:#0FA8C2"></i>Actual</span>' +
+      '<span class="lgd-item" data-k="fA"><i style="background:#5F79F4;border-radius:0;height:0;border-top:2px dashed #5F79F4"></i>' + escapeHtml(metas[0].label) + '</span>' +
+      '<span class="lgd-item" data-k="fB"><i style="background:#E27B3B;border-radius:0;height:0;border-top:2px dashed #E27B3B"></i>' + escapeHtml(metas[1].label) + '</span>' +
       '</div>' +
       '<p class="dsubtle" style="margin:8px 0 0;font-size:11px">Drag on the chart to zoom in · double-click or Reset zoom to zoom back out</p>' +
       '</div>';
@@ -1656,9 +1656,9 @@
       });
       ctx.stroke(); ctx.setLineDash([]);
     }
-    if (cmpVisible.a) line(actual, '#54E6C4', null, 2.4);
-    if (cmpVisible.fA) line(forecastA, '#C8F24E', [7, 5]);
-    if (cmpVisible.fB) line(forecastB, '#7AA2FF', [2, 3]);
+    if (cmpVisible.a) line(actual, '#0FA8C2', null, 2.4);
+    if (cmpVisible.fA) line(forecastA, '#5F79F4', [7, 5]);
+    if (cmpVisible.fB) line(forecastB, '#E27B3B', [2, 3]);
 
     if (backtestWeeksFull != null) {
       var bIdx = backtestWeeksFull - 0.5 - zStart;
@@ -1877,7 +1877,7 @@
 
     if (meta.approved) {
       headHtml += '<div style="margin-top:12px;padding:9px 14px;border-radius:9px;background:var(--signal-soft);' +
-        'border:1px solid rgba(200,242,78,.25);color:var(--signal);font-size:12.5px;display:flex;align-items:center;gap:8px">' +
+        'border:1px solid rgba(94,162,255,.25);color:var(--signal);font-size:12.5px;display:flex;align-items:center;gap:8px">' +
         '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" style="flex:none"><path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
         '<span>This scenario is approved and currently powers the live Overview &amp; Forecasts data.</span></div>';
     }
@@ -1914,8 +1914,8 @@
     bodyHtml += '<div class="dcard" style="padding:16px">' +
       '<div class="ch"><h4>Forecast vs actuals — all SKUs</h4></div>' +
       '<div class="dchart" style="height:200px"><canvas id="sdCanvas"></canvas></div>' +
-      '<div class="chart-legend" id="sdLegend"><span class="lgd-item" data-k="a"><i style="background:#54E6C4"></i>Actual</span>' +
-      '<span class="lgd-item" data-k="f"><i style="background:#C8F24E;border-radius:0;height:0;border-top:2px dashed #C8F24E"></i>Forecast</span></div>' +
+      '<div class="chart-legend" id="sdLegend"><span class="lgd-item" data-k="a"><i style="background:#0FA8C2"></i>Actual</span>' +
+      '<span class="lgd-item" data-k="f"><i style="background:#5F79F4;border-radius:0;height:0;border-top:2px dashed #5F79F4"></i>Forecast</span></div>' +
       '</div>';
 
     var topSkus = Object.keys(result.skus).map(function (id) {
@@ -2223,8 +2223,8 @@
       ctx.stroke(); ctx.setLineDash([]);
     }
 
-    if (sdVisible.a) line(a, '#54E6C4');
-    if (sdVisible.f) line(f, '#C8F24E', [7, 5]);
+    if (sdVisible.a) line(a, '#0FA8C2');
+    if (sdVisible.f) line(f, '#5F79F4', [7, 5]);
 
     if (backtestWeeks != null && backtestWeeks > 0 && backtestWeeks < N) {
       var bx = X(backtestWeeks - 0.5);

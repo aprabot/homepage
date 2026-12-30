@@ -85,7 +85,7 @@
   /* ── Render markdown-lite ── */
   function renderMd(text) {
     const light = document.documentElement.dataset.theme === 'light';
-    const linkClr  = light ? '#5A9200' : '#C8F24E';
+    const linkClr  = light ? '#1D5FD1' : '#5EA2FF';
     const tdBorder = light ? 'rgba(0,0,0,.12)' : '#333';
     return text
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -107,23 +107,23 @@
     /* ── Trigger button ── */
     #apy-btn {
       display:flex; align-items:center; gap:10px;
-      background:#0a0a0a; border:1.5px solid rgba(200,242,78,.35);
-      color:#C8F24E; font-family:inherit; font-size:14px; font-weight:600;
+      background:#0a0a0a; border:1.5px solid rgba(94,162,255,.35);
+      color:#5EA2FF; font-family:inherit; font-size:14px; font-weight:600;
       padding:10px 18px 10px 12px; border-radius:100px; cursor:pointer;
       box-shadow:0 4px 24px rgba(0,0,0,.5); transition:all .2s;
       position:relative; letter-spacing:-.01em;
     }
-    #apy-btn:hover { border-color:#C8F24E; background:#111; box-shadow:0 6px 32px rgba(200,242,78,.18); }
+    #apy-btn:hover { border-color:#5EA2FF; background:#111; box-shadow:0 6px 32px rgba(94,162,255,.18); }
     #apy-btn .apy-icon { position:relative; width:36px; height:36px; flex-shrink:0; }
     #apy-btn .apy-icon svg { width:36px; height:36px; display:block; border-radius:50%; background:#0e0820; }
     #apy-btn .apy-ripple {
       position:absolute; inset:-6px; border-radius:50%;
-      border:1.5px solid rgba(200,242,78,.4);
+      border:1.5px solid rgba(94,162,255,.4);
       animation:apy-ripple 2s ease-out infinite;
     }
     #apy-btn .apy-ripple2 {
       position:absolute; inset:-6px; border-radius:50%;
-      border:1.5px solid rgba(200,242,78,.2);
+      border:1.5px solid rgba(94,162,255,.2);
       animation:apy-ripple 2s ease-out infinite .7s;
     }
     @keyframes apy-ripple {
@@ -131,7 +131,7 @@
       100%{ transform:scale(1.5); opacity:0; }
     }
     #apy-btn .apy-label { line-height:1; }
-    #apy-btn .apy-sub { font-size:10px; font-weight:400; color:#6a8830; letter-spacing:.03em; display:block; margin-top:1px; }
+    #apy-btn .apy-sub { font-size:10px; font-weight:400; color:#5B7BB0; letter-spacing:.03em; display:block; margin-top:1px; }
 
     /* ── Chat window ── */
     #apy-window {
@@ -139,7 +139,7 @@
       width:370px; height:530px;
       background:#0e0e0e; border:1px solid #1e1e1e;
       border-radius:20px; overflow:hidden;
-      box-shadow:0 20px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(200,242,78,.08);
+      box-shadow:0 20px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(94,162,255,.08);
       display:flex; flex-direction:column;
       transform:scale(.92) translateY(12px); opacity:0; pointer-events:none;
       transition:transform .22s cubic-bezier(.34,1.56,.64,1), opacity .18s ease;
@@ -159,13 +159,13 @@
     .apy-head-icon .apy-online {
       position:absolute; bottom:1px; right:1px;
       width:9px; height:9px; border-radius:50%;
-      background:#C8F24E; border:2px solid #0a0a0a;
+      background:#5EA2FF; border:2px solid #0a0a0a;
       animation:apy-blink 2.5s ease-in-out infinite;
     }
     @keyframes apy-blink { 0%,100%{opacity:1} 50%{opacity:.4} }
     .apy-head-info { flex:1; min-width:0; }
     .apy-head-name { font-size:15px; font-weight:700; color:#fff; letter-spacing:-.01em; }
-    .apy-head-status { font-size:11px; color:#6a8830; margin-top:1px; font-family:'JetBrains Mono',monospace; letter-spacing:.04em; }
+    .apy-head-status { font-size:11px; color:#5B7BB0; margin-top:1px; font-family:'JetBrains Mono',monospace; letter-spacing:.04em; }
     .apy-close-btn {
       width:32px; height:32px; border-radius:50%; border:1px solid #222;
       background:transparent; color:#555; font-size:18px; cursor:pointer;
@@ -218,10 +218,10 @@
       background:#141414; border:1px solid #222; color:#ddd;
       border-bottom-left-radius:4px;
     }
-    .bot .apy-bubble strong { color:#C8F24E; }
+    .bot .apy-bubble strong { color:#5EA2FF; }
     .bot .apy-bubble table { border-collapse:collapse; margin:6px 0; font-size:12px; width:100%; }
     .user .apy-bubble {
-      background:#1a2d08; border:1px solid #2a4010; color:#C8F24E;
+      background:#0E1E36; border:1px solid #18304E; color:#5EA2FF;
       border-bottom-right-radius:4px;
     }
 
@@ -241,11 +241,11 @@
     }
     .apy-chip {
       font-size:11.5px; font-family:'JetBrains Mono',monospace;
-      color:#6a8830; background:transparent; border:1px solid #1e2e0a;
+      color:#5B7BB0; background:transparent; border:1px solid #10203A;
       border-radius:100px; padding:5px 12px; cursor:pointer; transition:all .15s;
       letter-spacing:.02em; white-space:nowrap;
     }
-    .apy-chip:hover { border-color:#C8F24E; color:#C8F24E; background:rgba(200,242,78,.06); }
+    .apy-chip:hover { border-color:#5EA2FF; color:#5EA2FF; background:rgba(94,162,255,.06); }
 
     /* ── Input ── */
     .apy-input-area {
@@ -258,20 +258,20 @@
       outline:none; transition:border-color .15s;
     }
     #apy-input::placeholder { color:#444; }
-    #apy-input:focus { border-color:rgba(200,242,78,.4); }
+    #apy-input:focus { border-color:rgba(94,162,255,.4); }
     #apy-send {
       width:38px; height:38px; border-radius:50%; border:none; cursor:pointer;
-      background:#C8F24E; display:flex; align-items:center; justify-content:center;
+      background:#5EA2FF; display:flex; align-items:center; justify-content:center;
       flex-shrink:0; transition:all .15s;
     }
-    #apy-send:hover { background:#d4f860; transform:scale(1.06); }
+    #apy-send:hover { background:#82B8FF; transform:scale(1.06); }
     #apy-send svg { width:16px; height:16px; }
 
     /* ── Unread badge ── */
     #apy-badge {
       position:absolute; top:-4px; right:-4px;
       width:18px; height:18px; border-radius:50%;
-      background:#C8F24E; color:#0a0a0a; font-size:10px; font-weight:700;
+      background:#5EA2FF; color:#0a0a0a; font-size:10px; font-weight:700;
       display:none; align-items:center; justify-content:center;
       border:2px solid #0a0a0a;
     }
@@ -279,7 +279,7 @@
 
     /* ══════════════════════════════════════════
        LIGHT THEME OVERRIDES
-       Button fills (#C8F24E) are identical to dark mode — no override needed.
+       Button fills (#5EA2FF) are identical to dark mode — no override needed.
        Only surfaces, text colours, and borders change.
     ══════════════════════════════════════════ */
     /* Trigger button */
@@ -292,8 +292,8 @@
       box-shadow:0 4px 12px rgba(0,0,0,.1),0 8px 28px rgba(0,0,0,.08);
     }
     [data-theme="light"] #apy-btn .apy-icon svg { background:#F5F4EE; }
-    [data-theme="light"] #apy-btn .apy-ripple  { border-color:rgba(200,242,78,.55); }
-    [data-theme="light"] #apy-btn .apy-ripple2 { border-color:rgba(200,242,78,.28); }
+    [data-theme="light"] #apy-btn .apy-ripple  { border-color:rgba(94,162,255,.55); }
+    [data-theme="light"] #apy-btn .apy-ripple2 { border-color:rgba(94,162,255,.28); }
     [data-theme="light"] #apy-btn .apy-sub { color:#7E8C9A; }
 
     /* Chat window */
@@ -305,9 +305,9 @@
     /* Header */
     [data-theme="light"] .apy-head { background:#fafaf8; border-bottom-color:rgba(0,0,0,.07); }
     [data-theme="light"] .apy-head-icon svg { background:#F5F4EE; }
-    [data-theme="light"] .apy-head-icon .apy-online { background:#C8F24E; border-color:#fafaf8; }
+    [data-theme="light"] .apy-head-icon .apy-online { background:#5EA2FF; border-color:#fafaf8; }
     [data-theme="light"] .apy-head-name { color:#111318; }
-    [data-theme="light"] .apy-head-status { color:#5A9200; }
+    [data-theme="light"] .apy-head-status { color:#1D5FD1; }
     [data-theme="light"] .apy-close-btn { border-color:rgba(0,0,0,.1); color:#7E8C9A; }
     [data-theme="light"] .apy-close-btn:hover { background:#F5F4EE; color:#111318; }
 
@@ -322,9 +322,9 @@
     [data-theme="light"] .bot .apy-bubble {
       background:#ECEAE3; border-color:rgba(0,0,0,.08); color:#111318;
     }
-    [data-theme="light"] .bot .apy-bubble strong { color:#5A9200; }
+    [data-theme="light"] .bot .apy-bubble strong { color:#1D5FD1; }
     [data-theme="light"] .user .apy-bubble {
-      background:#C8F24E; border-color:rgba(160,210,0,.3); color:#0A0E15;
+      background:#5EA2FF; border-color:rgba(60,130,240,.3); color:#0A0E15;
     }
 
     /* Typing dots */
@@ -333,7 +333,7 @@
     /* Suggestion chips */
     [data-theme="light"] .apy-chip { color:#52606E; border-color:rgba(0,0,0,.12); background:#fafaf8; }
     [data-theme="light"] .apy-chip:hover {
-      border-color:#5A9200; color:#5A9200; background:rgba(200,242,78,.08);
+      border-color:#1D5FD1; color:#1D5FD1; background:rgba(94,162,255,.08);
     }
 
     /* Input area */
@@ -342,7 +342,7 @@
       background:#fff; border-color:rgba(0,0,0,.12); color:#111318;
     }
     [data-theme="light"] #apy-input::placeholder { color:#7E8C9A; }
-    [data-theme="light"] #apy-input:focus { border-color:rgba(200,242,78,.5); box-shadow:0 0 0 3px rgba(200,242,78,.12); }
+    [data-theme="light"] #apy-input:focus { border-color:rgba(94,162,255,.5); box-shadow:0 0 0 3px rgba(94,162,255,.12); }
 
     /* Badge */
     [data-theme="light"] #apy-badge { border-color:#fff; }
@@ -376,8 +376,8 @@
       <circle cx="11.2" cy="17" r="0.5" fill="white"/>
       <circle cx="22.0" cy="17" r="0.5" fill="white"/>
       <!-- Hoop earrings -->
-      <circle cx="7.8" cy="20.2" r="1.1" stroke="#C8F24E" stroke-width="0.8" fill="none"/>
-      <circle cx="24.2" cy="20.2" r="1.1" stroke="#C8F24E" stroke-width="0.8" fill="none"/>
+      <circle cx="7.8" cy="20.2" r="1.1" stroke="#5EA2FF" stroke-width="0.8" fill="none"/>
+      <circle cx="24.2" cy="20.2" r="1.1" stroke="#5EA2FF" stroke-width="0.8" fill="none"/>
       <!-- Tiny nose -->
       <path d="M15.3 20.7 Q16 21.7 16.7 20.7" stroke="#c47a5a" stroke-width="0.9" stroke-linecap="round" fill="none" opacity="0.6"/>
       <!-- Bold lip smile -->
@@ -386,7 +386,7 @@
       <ellipse cx="10.1" cy="21.6" rx="1.6" ry="1" fill="#ffaaa0" opacity="0.4"/>
       <ellipse cx="21.9" cy="21.6" rx="1.6" ry="1" fill="#ffaaa0" opacity="0.4"/>
       <!-- Collar hint (teal shirt) -->
-      <path d="M10 31 Q13 28.5 16 28 Q19 28.5 22 31" fill="#54E6C4" opacity="0.65"/>
+      <path d="M10 31 Q13 28.5 16 28 Q19 28.5 22 31" fill="#56CCF2" opacity="0.65"/>
     </svg>`;
   }
 

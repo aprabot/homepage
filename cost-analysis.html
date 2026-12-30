@@ -11,8 +11,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --signal: #C8F24E;
-    --teal: #54E6C4;
+    --signal: #5EA2FF;
+    --teal: #56CCF2;
     --ink: #0a0a0a;
     --ink-2: #111;
     --text: #1a1a1a;
@@ -196,9 +196,9 @@
   tbody tr:last-child td { border-bottom: none; }
   .num { text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 9pt; }
   .total-row td {
-    background: #f0f9e0 !important;
+    background: #E8F1FE !important;
     font-weight: 700;
-    border-top: 2px solid #c0e04a;
+    border-top: 2px solid #5EA2FF;
   }
   .sub-row td { color: #777; font-size: 9pt; padding-left: 24px; }
 
@@ -230,8 +230,8 @@
     line-height: 1;
   }
   .summary-box .sub { font-size: 8pt; color: var(--muted); margin-top: 4px; }
-  .summary-box.highlight { border-color: var(--signal); background: #f8fde8; }
-  .summary-box.highlight .value { color: #3a5a00; }
+  .summary-box.highlight { border-color: var(--signal); background: #F1F6FE; }
+  .summary-box.highlight .value { color: #1A4FB0; }
 
   /* ── Bar chart ── */
   .bar-chart { margin: 16px 0; }
@@ -294,7 +294,7 @@
     margin: 2px;
     letter-spacing: .03em;
   }
-  .chip.green { background: #2d5a00; }
+  .chip.green { background: #1A4FB0; }
   .chip.orange { background: #884400; }
 
   /* ── Page breaks ── */
@@ -334,17 +334,17 @@
 <div class="cover">
   <div class="cover-logo">
     <svg viewBox="0 0 32 32" fill="none">
-      <rect x="1" y="1" width="30" height="30" rx="8" stroke="#C8F24E" stroke-width="1.5"/>
+      <rect x="1" y="1" width="30" height="30" rx="8" stroke="#5EA2FF" stroke-width="1.5"/>
             <!-- outer spinning ring -->
-            <circle cx="16" cy="16" r="11" stroke="#C8F24E" stroke-width="1.5" stroke-dasharray="5 3">
+            <circle cx="16" cy="16" r="11" stroke="#5EA2FF" stroke-width="1.5" stroke-dasharray="5 3">
               <animateTransform attributeName="transform" type="rotate" from="0 16 16" to="360 16 16" dur="8s" repeatCount="indefinite"/>
             </circle>
             <!-- middle pulsing ring -->
-            <circle cx="16" cy="16" r="6.5" stroke="#54E6C4" stroke-width="1.5">
+            <circle cx="16" cy="16" r="6.5" stroke="#56CCF2" stroke-width="1.5">
               <animate attributeName="opacity" values="0.35;1;0.35" dur="2.4s" repeatCount="indefinite"/>
             </circle>
             <!-- inner breathing dot -->
-            <circle cx="16" cy="16" r="2.5" fill="#C8F24E">
+            <circle cx="16" cy="16" r="2.5" fill="#5EA2FF">
               <animate attributeName="r" values="2.5;3.3;2.5" dur="2.4s" repeatCount="indefinite"/>
               <animate attributeName="opacity" values="1;0.7;1" dur="2.4s" repeatCount="indefinite"/>
             </circle>
