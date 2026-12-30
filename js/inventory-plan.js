@@ -23,7 +23,7 @@
 
   // What people see for a service level: 'P75' is shown as '75%'.
   function pct(v) { return String(v).replace(/^P/, '') + '%'; }
-  var state = { run: 'plan', points: null, preset: 'mondays3', level: 'P75', lead: null, review: REVIEW_DAYS, undated: true, filter: 'all', view: 'sku' };
+  var state = { run: 'plan', points: null, level: 'P75', lead: null, review: REVIEW_DAYS, undated: true, filter: 'all', view: 'sku', whOpen: {}, whAll: {} };
   var inputs = null;   // {stock, inbound, params} once read
   var runs = [];       // completed scenarios
   var results = {};    // scenario id -> {state, result}
@@ -39,17 +39,13 @@
   function label(d) { return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); }
   function whole(n) { return Math.round(n).toLocaleString(); }
 
+  // The default dates: the next 3 Mondays. The person adds or removes dates as chips.
   function presetPoints(kind) {
-    var t = today(), out = [];
-    if (kind === 'mondays3' || kind === 'mondays8') {
-      var m = add(t, ((8 - t.getDay()) % 7) || 7);
-      for (var i = 0; i < (kind === 'mondays3' ? 3 : 8); i++) out.push(add(m, 7 * i));
-    } else if (kind === 'months3') {
-      for (var k = 0; k < 3; k++) out.push(new Date(t.getFullYear(), t.getMonth() + k + 1, 0));
-      if (out[0] <= t) out.shift(), out.push(new Date(t.getFullYear(), t.getMonth() + 4, 0));
-    }
+    var t = today(), out = [], m = add(t, ((8 - t.getDay()) % 7) || 7);
+    for (var i = 0; i < (kind === 'mondays3' ? 3 : 0); i++) out.push(add(m, 7 * i));
     return out.map(iso);
   }
+  function chosenPoints() { return state.points || presetPoints('mondays3'); }
 
   // ---------- data ----------
   function plan() { return window.DATA && window.DATA.id ? window.DATA : null; }
@@ -88,9 +84,9 @@
   // ---------- engine ----------
   // Spread over days: a week's forecast is shared evenly across its 7 days.
   function daily(d, values) {
-    var start = parse(d.weeks[0]);
+    var start = parse(d.weeks[0]).getTime();
     return function (day) {
-      var w = Math.floor(days(start, day) / 7);
+      var w = Math.floor(Math.round((day.getTime() - start) / DAY) / 7); // days are local midnights; round over DST
       return w >= 0 && w < d.weeks.length && Number.isFinite(values[w]) ? values[w] / 7 : null;
     };
   }
@@ -147,6 +143,10 @@
   // Each warehouse's share of a SKU's demand, from the stock plan's daily demand per
   // SKU x site (js/stock-plan.js loads it for the same forecast run). null without one.
   var shareCache = { data: null, map: null };
+  function planReady() {
+    var p = window.APRA_STOCK_PLANS && window.APRA_STOCK_PLANS[state.run];
+    return !!(p && p.state === 'ready');
+  }
   function siteShares(sku) {
     var p = window.APRA_STOCK_PLANS && window.APRA_STOCK_PLANS[state.run];
     if (!p || p.state !== 'ready') return null;
@@ -179,7 +179,7 @@
 
   function evaluate(run) {
     var d = run.d, lead = leadDays(), cover = lead + state.review, up = uplifts(d), from = stockDate(), out = [];
-    var points = (state.points || presetPoints(state.preset)).map(parse).filter(function (t) { return t >= today(); }).sort(function (a, b) { return a - b; });
+    var points = chosenPoints().map(parse).filter(function (t) { return t >= today(); }).sort(function (a, b) { return a - b; });
     Object.keys(d.skus).sort().forEach(function (sku) {
       var item = d.skus[sku], demand = daily(d, item.f), u = up[sku] || { P50: 1, P75: 1, P90: 1 }, held = stockFor(sku, run.pair);
       var undated = held ? (held.intransit || 0) + (held.openpo || 0) : 0, arrive = from ? add(from, lead) : null;
@@ -187,7 +187,11 @@
       var line = null, last = points.length ? add(points[points.length - 1], cover) : from;
       if (held && held.present != null && from) line = stockLine(held.present, undated, from, arrive, last, demand, 1);
       // Per warehouse, when the stock plan says how the SKU's demand splits across sites.
-      var shares = held && held.sites && held.sites.length > 1 && from ? siteShares(sku) : null;
+      var shares = null;
+      if (held && held.sites && held.sites.length && from && planReady()) {
+        shares = siteShares(sku);
+        if (!shares) { shares = {}; if (held.sites.length === 1) shares[held.sites[0].code] = 1; } // no demand split in the plan
+      }
       var sites = shares ? held.sites.map(function (w) {
         var share = shares[w.code] || 0;
         return { code: w.code, share: share, line: stockLine(w.present || 0, (w.intransit || 0) + (w.openpo || 0), from, arrive, last, demand, share) };
@@ -244,51 +248,100 @@
     td.append(b);
     return td;
   }
+  // One warehouse's figures for a SKU across the dates: stock needed (the SKU's × the
+  // warehouse's share of demand), shortfall against its own projected stock, units to
+  // order and order-by. null when the run has no stock plan to split by.
+  function whFigures(g, w, points) {
+    var f = { cells: [], worst: 0, by: null, late: false, lateDays: 0, share: null, status: 'green', split: false };
+    points.forEach(function (t) {
+      var r = g.rows[iso(t)], x = r && r.sites && r.sites.find(function (s) { return s.code === w.code; });
+      f.cells.push(x || null);
+      if (!x) return;
+      f.split = true;
+      f.share = x.share;
+      if (x.short > 0) {
+        f.worst = Math.max(f.worst, x.short);
+        var due = r.late ? today() : r.orderBy;
+        if (!f.by || due < f.by) f.by = due;
+        if (r.late) { f.late = true; f.lateDays = Math.max(f.lateDays, days(r.orderBy, today())); }
+        var st = x.projected >= x.required / (r.uplift[state.level] || 1) ? 'amber' : 'red';
+        if (f.status !== 'red') f.status = st;
+      }
+    });
+    return f.split ? f : null;
+  }
+
+  function whNeedCell(w, t, x) {
+    var td = node('td', 'inv-cell');
+    if (!x) { td.append(node('span', 'inv-dim', '—')); return td; }
+    td.title = whName(w) + ', ' + label(t) + ': stock needed ' + whole(x.required) + ', projected ' + whole(x.projected) + ' (' + Math.round(x.share * 100) + '% of the SKU’s demand)';
+    td.append(node('span', 'inv-need', whole(x.required)));
+    return td;
+  }
+
+  function whOrderCell(f, withShare) {
+    var o = node('td');
+    if (f.worst > 0) {
+      if (f.late) { o.append(node('b', 'inv-late', 'Now')); if (f.lateDays) o.append(node('small', '', f.lateDays + 'd late')); }
+      else o.append(node('span', '', label(f.by)));
+    } else o.append(node('span', 'inv-dim', 'Not needed'));
+    if (withShare && f.share != null) o.append(node('small', '', Math.round(f.share * 100) + '% of demand'));
+    return o;
+  }
+
   function whRows(g, span, points) {
-    var split = points.some(function (t) { var r = g.rows[iso(t)]; return r && r.sites; });
     return warehouses(g).map(function (w) {
       var tr = node('tr', 'inv-wh-row');
       var name = node('td', 'inv-wh');
       name.append(node('span', 'inv-wh-name', whName(w)));
       if (w.name && w.code) name.append(node('small', 'inv-wh-code', w.code));
-      var more = [];
-      if (w.intransit) more.push(whole(w.intransit) + ' in transit');
-      if (w.openpo) more.push(whole(w.openpo) + ' on order');
       tr.append(node('td', ''), name, node('td', 'n', w.present != null ? whole(w.present) : '—'));
-      if (!split) {
+      var f = whFigures(g, w, points);
+      if (!f) {
+        var more = [];
+        if (w.intransit) more.push(whole(w.intransit) + ' in transit');
+        if (w.openpo) more.push(whole(w.openpo) + ' on order');
         var rest = node('td', 'inv-wh-more', (more.length ? more.join(' · ') + ' · ' : '') + 'No stock plan for this run, so stock needed isn’t split by warehouse.');
         rest.colSpan = span;
         tr.append(rest);
         return tr;
       }
-      var worst = 0, by = null, late = false, share = null;
-      points.forEach(function (t) {
-        var r = g.rows[iso(t)], x = r && r.sites && r.sites.find(function (s) { return s.code === w.code; });
-        var td = node('td', 'inv-cell');
-        if (!x) { td.append(node('span', 'inv-dim', '—')); tr.append(td); return; }
-        share = x.share;
-        td.title = whName(w) + ', ' + label(t) + ': stock needed ' + whole(x.required) + ', projected ' + whole(x.projected) + ' (' + Math.round(x.share * 100) + '% of the SKU’s demand)';
-        td.append(node('span', 'inv-need', whole(x.required)));
-        if (x.short > 0) {
-          worst = Math.max(worst, x.short);
-          var due = r.late ? today() : r.orderBy;
-          if (!by || due < by) by = due;
-          late = late || r.late;
-        }
-        tr.append(td);
-      });
-      tr.append(node('td', 'n inv-order', worst > 0 ? whole(worst) : '—'));
-      var o = node('td');
-      if (worst > 0) o.append(late ? node('b', 'inv-late', 'Now') : node('span', '', label(by)));
-      else o.append(node('span', 'inv-dim', 'Not needed'));
-      if (share != null) o.append(node('small', '', Math.round(share * 100) + '% of demand'));
-      tr.append(o);
+      points.forEach(function (t, i) { tr.append(whNeedCell(w, t, f.cells[i])); });
+      tr.append(node('td', 'n inv-order', f.worst > 0 ? whole(f.worst) : '—'), whOrderCell(f, true));
       return tr;
     });
   }
 
+  // By warehouse: one group per warehouse in the stock file, its SKUs under it.
+  var WH_ROWS = 50, WH_OPEN = 3;
+  function byWarehouse(res) {
+    if (res.byWh) return res.byWh;
+    var out = {};
+    bySku(res).forEach(function (g) {
+      warehouses(g).forEach(function (w) {
+        var h = out[w.code] || (out[w.code] = { code: w.code, name: w.name || '', items: [], onHand: 0, need: res.points.map(function () { return 0; }), toOrder: 0, by: null, late: false, split: false });
+        var f = whFigures(g, w, res.points);
+        h.items.push({ g: g, w: w, f: f });
+        h.onHand += w.present || 0;
+        if (!f) return;
+        h.split = true;
+        f.cells.forEach(function (x, i) { if (x) h.need[i] += x.required || 0; });
+        h.toOrder += Math.round(f.worst);
+        if (f.worst > 0) { if (!h.by || f.by < h.by) h.by = f.by; h.late = h.late || f.late; }
+      });
+    });
+    var units = function (it) { return it.f ? it.f.worst : 0; };
+    var first = function (it) { return it.f && it.f.cells[0] ? it.f.cells[0].required : 0; };
+    return res.byWh = Object.keys(out).map(function (k) {
+      var h = out[k];
+      h.items.sort(function (a, b) { return units(b) - units(a) || first(b) - first(a) || (a.g.sku < b.g.sku ? -1 : 1); });
+      return h;
+    }).sort(function (a, b) { return b.toOrder - a.toOrder || b.onHand - a.onHand || (a.code < b.code ? -1 : 1); });
+  }
+
   // Per SKU: its rows by date, the most it falls short and when to order.
   function bySku(res) {
+    if (res.bySku) return res.bySku;
     var out = {};
     res.rows.forEach(function (r) {
       var g = out[r.sku] || (out[r.sku] = { sku: r.sku, rows: {}, worst: 0, by: null, late: false, held: r.held, status: 'green' });
@@ -306,7 +359,7 @@
     // Biggest requirement first (at the first date), so the stock that matters is on top.
     var first = res.points.length ? iso(res.points[0]) : null;
     var need = function (g) { var r = first && g.rows[first]; return r && r.required != null ? r.required : -1; };
-    return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return need(b) - need(a) || (a.sku < b.sku ? -1 : 1); });
+    return (res.bySku = Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return need(b) - need(a) || (a.sku < b.sku ? -1 : 1); }));
   }
 
   function summary(res, run) {
@@ -352,10 +405,20 @@
   function table(res) {
     var groups = bySku(res);
     var counts = { all: groups.length, short: 0, red: 0, ok: 0 };
-    groups.forEach(function (g) { if (g.worst > 0) counts.short++; if (g.status === 'red') counts.red++; if (g.status === 'green') counts.ok++; });
+    if (state.view === 'wh') { // per warehouse row
+      counts = { all: 0, short: 0, red: 0, ok: 0 };
+      byWarehouse(res).forEach(function (h) {
+        h.items.forEach(function (it) {
+          var st = it.f ? it.f.status : it.g.status;
+          counts.all++;
+          if (it.f ? it.f.worst > 0 : it.g.worst > 0) counts.short++;
+          if (st === 'green') counts.ok++;
+        });
+      });
+    } else groups.forEach(function (g) { if (g.worst > 0) counts.short++; if (g.status === 'red') counts.red++; if (g.status === 'green') counts.ok++; });
     var chips = el('invPlanFilters');
     chips.replaceChildren.apply(chips, [['all', 'All'], ['short', 'Short'], ['ok', 'Covered']].map(function (f) {
-      var b = node('button', 'inv-chip', f[1] + ' ' + counts[f[0]]);
+      var b = node('button', 'inv-chip', f[1] + ' ' + counts[f[0]].toLocaleString());
       b.type = 'button';
       b.setAttribute('aria-pressed', String(state.filter === f[0]));
       b.addEventListener('click', function () { state.filter = f[0]; render(); });
@@ -388,27 +451,74 @@
         return [tr].concat(openWh[g.sku] && warehouses(g).length > 1 ? whRows(g, res.points.length + 2, res.points) : []);
       })));
     } else {
-      var h2 = node('tr');
-      ['Date', 'SKU', 'Warehouse', 'Stock needed', 'Projected', 'Shortfall', 'Cover days', 'Order by', 'Status'].forEach(function (t, i) { h2.append(th(t, i > 2 && i < 7 ? 'n' : '')); });
-      head.replaceChildren(h2);
-      var rows = res.rows.filter(function (r) { return groups.some(function (g) { return g.sku === r.sku; }); });
-      body.replaceChildren.apply(body, rows.map(function (r) {
-        var tr = node('tr', 'inv-plan-row');
-        tr.dataset.sku = r.sku;
-        var wh = warehouses({ held: r.held });
-        [label(parse(r.point)), r.sku, whSummary(wh) || '—', num(r.required), num(r.projected), r.short == null ? '—' : whole(r.short), r.days == null ? '—' : r.days.toFixed(1)].forEach(function (v, i) {
-          var td = node('td', i === 1 ? 'inv-sku' : i === 2 ? 'inv-wh' : i > 2 ? 'n' : '', v);
-          if (i === 2 && wh.length > 1) td.title = wh.map(whName).join(', ');
-          tr.append(td);
+      var hw = node('tr');
+      hw.append(th('Warehouse / SKU'), th('SKUs'), th('On hand', 'n'));
+      res.points.forEach(function (t) { var c = th('', 'n'); c.append('Need ' + label(t)); hw.append(c); });
+      hw.append(th('To order', 'n'), th('Order by'));
+      head.replaceChildren(hw);
+      var span = res.points.length + 5, list = [];
+      var keepW = function (it) {
+        if (state.filter === 'all') return true;
+        var st = it.f ? it.f.status : it.g.status;
+        return state.filter === 'short' ? (it.f ? it.f.worst > 0 : it.g.worst > 0) : st === 'green';
+      };
+      byWarehouse(res).forEach(function (h, gi) {
+        var items = h.items.filter(keepW);
+        if (!items.length) return;
+        var open = state.whOpen[h.code] != null ? state.whOpen[h.code] : gi < WH_OPEN;
+        var hr = node('tr', 'inv-whg-row');
+        var name = node('td', 'inv-whg-name'), b = node('button', 'inv-wh-btn inv-whg-btn', h.name || h.code);
+        b.type = 'button';
+        b.dataset.wh = h.code;
+        b.setAttribute('aria-expanded', String(open));
+        name.append(b);
+        if (h.name) name.append(node('small', 'inv-wh-code', h.code));
+        hr.append(name, node('td', '', items.length.toLocaleString() + (items.length === h.items.length ? '' : ' of ' + h.items.length.toLocaleString())), node('td', 'n', whole(h.onHand)));
+        if (h.split) {
+          h.need.forEach(function (v) { var c = node('td', 'inv-cell'); c.append(node('span', 'inv-need', whole(v))); hr.append(c); });
+          hr.append(node('td', 'n inv-order', h.toOrder ? whole(h.toOrder) : '—'));
+          var o = node('td');
+          o.append(h.toOrder ? (h.late ? node('b', 'inv-late', 'Now') : node('span', '', label(h.by))) : node('span', 'inv-dim', 'Not needed'));
+          hr.append(o);
+        } else {
+          var note = node('td', 'inv-wh-more', 'Splitting stock needed by warehouse needs a stock plan for this run.');
+          note.colSpan = res.points.length + 2;
+          hr.append(note);
+        }
+        list.push(hr);
+        if (!open) return;
+        var shown = state.whAll[h.code] ? items : items.slice(0, WH_ROWS);
+        shown.forEach(function (it) {
+          var tr = node('tr', 'inv-plan-row inv-whg-sku');
+          tr.dataset.sku = it.g.sku;
+          var nm = node('td', 'inv-sku'), dot = node('span', 'inv-status', ''), inner = node('span', 'inv-sku-in');
+          var st = it.f ? it.f.status : it.g.status;
+          dot.dataset.s = st;
+          dot.title = STATUS[st];
+          inner.append(dot, it.g.sku);
+          nm.append(inner);
+          tr.append(nm, node('td', ''), node('td', 'n', it.w.present != null ? whole(it.w.present) : '—'));
+          if (it.f) {
+            res.points.forEach(function (t, i) { tr.append(whNeedCell(it.w, t, it.f.cells[i])); });
+            tr.append(node('td', 'n inv-order', it.f.worst > 0 ? whole(it.f.worst) : '—'), whOrderCell(it.f, true));
+          } else {
+            var dash = node('td', 'inv-dim', '');
+            dash.colSpan = res.points.length + 2;
+            tr.append(dash);
+          }
+          list.push(tr);
         });
-        var by = node('td');
-        by.append(r.short > 0 ? (r.late ? node('b', 'inv-late', 'Order now') : node('span', '', label(r.orderBy))) : node('span', 'inv-dim', r.short === 0 ? 'Not needed' : '—'));
-        var st = node('td'), pill = node('span', 'inv-status', STATUS[r.status]);
-        pill.dataset.s = r.status;
-        st.append(pill);
-        tr.append(by, st);
-        return tr;
-      }));
+        if (shown.length < items.length) {
+          var mr = node('tr', 'inv-whg-more'), mc = node('td'), mb = node('button', 'inv-chip inv-whg-all', 'Show all ' + items.length.toLocaleString());
+          mb.type = 'button';
+          mb.dataset.whAll = h.code;
+          mc.colSpan = span;
+          mc.append(mb);
+          mr.append(mc);
+          list.push(mr);
+        }
+      });
+      body.replaceChildren.apply(body, list);
     }
     if (!body.children.length) {
       var tr = node('tr'), td = node('td', 'inv-dim', 'Nothing matches this filter.');
@@ -438,7 +548,6 @@
     var opts = [['plan', 'Committed plan']].concat(runs.filter(function (r) { return !base || r.id !== base.id; }).map(function (r) { return [r.id, 'Scenario: ' + (r.label || 'Untitled')]; }));
     if (sel.options.length !== opts.length) sel.replaceChildren.apply(sel, opts.map(function (o) { return new Option(o[1], o[0]); }));
     sel.value = state.run;
-    el('invPlanPreset').value = state.points ? 'custom' : state.preset;
     var chips = el('invPlanPoints');
     chips.hidden = !(res && res.points.length);
     chips.replaceChildren.apply(chips, (res ? res.points : []).map(function (t) {
@@ -446,7 +555,11 @@
       b.title = 'Remove ' + label(t);
       b.type = 'button';
       b.setAttribute('aria-label', 'Remove ' + label(t));
-      b.addEventListener('click', function () { state.points = (state.points || presetPoints(state.preset)).filter(function (x) { return x !== iso(t); }); render(); });
+      b.addEventListener('click', function () {
+        var left = chosenPoints().filter(function (x) { return x !== iso(t); });
+        state.points = left.length ? left : null; // none left: back to the next 3 Mondays
+        render();
+      });
       return b;
     }));
     el('invPlanLevel').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === state.level)); });
@@ -468,8 +581,12 @@
     }
     status.textContent = '';
     box.dataset.ready = '1';
-    var res = evaluate(run);
+    // Re-work the figures only when what they depend on changed (not for a view or filter switch).
+    var sp = window.APRA_STOCK_PLANS && window.APRA_STOCK_PLANS[state.run];
+    var key = JSON.stringify([state.run, state.points, state.level, state.lead, state.review, state.undated, iso(today()), sp ? sp.state : null]);
+    var res = box.res && box.resKey === key && box.resInputs === inputs && box.resData === run.d && box.resPlan === (sp && sp.data) ? box.res : evaluate(run);
     box.res = res;
+    box.resKey = key; box.resInputs = inputs; box.resData = run.d; box.resPlan = sp && sp.data;
     controls(res);
     summary(res, run);
     table(res);
@@ -480,14 +597,32 @@
     var res = box.res;
     if (!res) return;
     var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    if (state.view === 'wh') return download(whCsv(res, q), 'apra_stock_needed_by_warehouse_');
     var lines = [['point', 'level', 'sku', 'warehouses', 'service_level', 'required', 'projected', 'shortfall', 'cover_days', 'order_by', 'status'].join(',')];
     res.rows.forEach(function (r) {
       lines.push([r.point, 'country', r.sku, warehouses({ held: r.held }).map(whName).join('; '), pct(state.level), r.required == null ? '' : Math.round(r.required), r.projected == null ? '' : Math.round(r.projected),
         r.short == null ? '' : Math.round(r.short), r.days == null ? '' : r.days.toFixed(1), r.short > 0 ? (r.late ? iso(today()) : iso(r.orderBy)) : '', STATUS[r.status]].map(q).join(','));
     });
+    download(lines, 'apra_stock_needed_');
+  }
+
+  function whCsv(res, q) {
+    var lines = [['warehouse', 'sku', 'on_hand'].concat(res.points.map(function (t) { return 'need_' + iso(t); }), ['to_order', 'order_by']).join(',')];
+    byWarehouse(res).forEach(function (h) {
+      h.items.forEach(function (it) {
+        var f = it.f;
+        lines.push([h.name ? h.name + ' (' + h.code + ')' : h.code, it.g.sku, it.w.present].concat(
+          res.points.map(function (t, i) { var x = f && f.cells[i]; return x ? Math.round(x.required) : ''; }),
+          [f ? Math.round(f.worst) : '', f && f.worst > 0 ? iso(f.late ? today() : f.by) : '']).map(q).join(','));
+      });
+    });
+    return lines;
+  }
+
+  function download(lines, name) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
-    a.download = 'apra_stock_needed_' + iso(today()) + '.csv';
+    a.download = name + iso(today()) + '.csv';
     a.click();
     URL.revokeObjectURL(a.href);
   }
@@ -545,7 +680,6 @@
     card.setAttribute('aria-labelledby', 'invPoTitle');
     var head = node('div', 'inv-po-head'), title = node('h2', 'inv-po-title', 'PO drafts');
     title.id = 'invPoTitle';
-    title.append(node('span', 'inv-po-badge', 'Demo'));
     var x = node('button', 'inv-po-close');
     x.type = 'button';
     x.setAttribute('aria-label', 'Close');
@@ -594,24 +728,23 @@
 
   // ---------- events ----------
   el('invPlanRun').addEventListener('change', function () { state.run = this.value; render(); });
-  el('invPlanPreset').addEventListener('change', function () {
-    if (this.value !== 'custom') { state.preset = this.value; state.points = null; }
-    else state.points = (state.points || presetPoints(state.preset)).slice();
-    render();
-  });
   el('invPlanAddBtn').addEventListener('click', function () {
     var input = el('invPlanAdd');
     try { input.showPicker(); } catch (e) { input.style.pointerEvents = 'auto'; input.focus(); input.click(); }
   });
   el('invPlanAdd').addEventListener('change', function () {
     if (!this.value || parse(this.value) < today()) return;
-    var list = (state.points || presetPoints(state.preset)).filter(function (x) { return x !== this.value; }, this);
+    var list = chosenPoints().filter(function (x) { return x !== this.value; }, this);
     state.points = list.concat(this.value).sort().slice(-12);
     this.value = '';
     render();
   });
   el('invPlanLevel').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.level = b.dataset.v; render(); } });
   el('invPlanRows').addEventListener('click', function (e) {
+    var gb = e.target.closest('.inv-whg-btn');
+    if (gb) { state.whOpen[gb.dataset.wh] = gb.getAttribute('aria-expanded') !== 'true'; render(); return; }
+    var all = e.target.closest('.inv-whg-all');
+    if (all) { state.whAll[all.dataset.whAll] = true; render(); return; }
     var wb = e.target.closest('.inv-wh-btn');
     if (wb) { openWh[wb.dataset.sku] = !openWh[wb.dataset.sku]; render(); }
   });

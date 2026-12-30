@@ -1006,7 +1006,7 @@
 #dashboard .inv-num input{width:92px}
 #dashboard .inv-points{display:flex;gap:8px}
 #dashboard .inv-points{position:relative;align-items:center}
-#dashboard .inv-add-date{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;background:transparent;color:var(--text);border:1px solid var(--line-2);box-shadow:none}
+#dashboard .inv-add-date{display:inline-flex;align-items:center;gap:8px;height:36px;white-space:nowrap;background:transparent;color:var(--text);border:1px solid var(--line-2);box-shadow:none}
 #dashboard .inv-add-date:hover{border-color:var(--muted);background:rgba(255,255,255,.04)}
 #dashboard .inv-add-date svg{width:16px;height:16px;flex:none}
 #dashboard .inv-add-input{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
@@ -1051,7 +1051,6 @@
 @media(max-width:560px){#dashboard .inv-plan-controls>*{flex:1 1 100%}#dashboard .inv-field select{max-width:none}#dashboard .inv-add-date{flex:1;justify-content:center}}
 #dashboard .inv-plan-acts{display:flex;flex-wrap:wrap;gap:8px}
 #dashboard #invPlanPo{display:inline-flex;align-items:center;gap:8px}
-#dashboard .inv-demo{padding:1px 7px;border-radius:10px;background:rgba(10,14,21,.16);font-size:10.5px;font-weight:700;letter-spacing:.02em}
 /* Create PO drafts (demo): a modal card, js/inventory-plan.js draftPos() */
 #dashboard .inv-po-backdrop{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(5,9,16,.62);backdrop-filter:blur(3px);animation:invPoFade .14s ease-out}
 [data-theme="light"] #dashboard .inv-po-backdrop{background:rgba(15,23,42,.32)}
@@ -1059,7 +1058,6 @@
 [data-theme="light"] #dashboard .inv-po-card{background:#fff;border-color:rgba(15,23,42,.1);box-shadow:0 24px 60px rgba(15,23,42,.18)}
 #dashboard .inv-po-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 6px}
 #dashboard .inv-po-title{display:flex;align-items:center;gap:10px;margin:0;font:600 18px/1.2 var(--display);letter-spacing:-.01em;color:var(--text)}
-#dashboard .inv-po-badge{padding:2px 8px;border-radius:999px;background:var(--obv-accent-soft);color:var(--obv-accent);font:700 10.5px/1.5 var(--body);letter-spacing:.04em;text-transform:uppercase}
 #dashboard .inv-po-close{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
 #dashboard .inv-po-close svg{width:16px;height:16px}
 #dashboard .inv-po-close:hover{background:var(--ink-3);color:var(--text)}
@@ -1763,3 +1761,12 @@
 @media(max-width:640px){#dashboard .st-kpis{grid-template-columns:1fr}#dashboard .st-kpis>div{padding:12px 0}#dashboard .st-kpis>div+div{border-left:0;border-top:1px solid var(--line)}#dashboard .st-pins{grid-template-columns:1fr}}
 #dashboard .st-state{margin:18px 0 0}
 #dashboard .st-state[hidden]{display:none}
+
+/* Inventory: By warehouse view (js/inventory-plan.js) */
+#dashboard .inv-whg-row td{padding-top:12px;padding-bottom:12px;background:color-mix(in srgb,var(--obv-accent) 6%,transparent);border-top:1px solid var(--line-2);font-weight:600;color:var(--text)}
+#dashboard .inv-whg-row td.inv-wh-more{font-weight:400;color:var(--muted)}
+#dashboard .inv-whg-name{white-space:nowrap}
+#dashboard .inv-whg-btn{font-weight:650;color:var(--text)}
+#dashboard .inv-whg-name .inv-wh-code{margin-left:8px}
+#dashboard .inv-whg-sku td.inv-sku{padding-left:26px}
+#dashboard .inv-whg-more td{padding:8px 26px 12px}

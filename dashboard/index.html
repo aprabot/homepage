@@ -505,7 +505,7 @@
   #ads-plan-list td:last-child button + button{margin-left:6px}
   @media(max-width:860px){.amp-connect-grid{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261230g">
+<link rel="stylesheet" href="../css/dashboard-polish.css?v=20261230h">
 </head>
 <body>
 <div id="sessionRetry" hidden role="status">
@@ -1077,10 +1077,8 @@
       <section class="inv-plan" id="invPlan" aria-label="Stock needed">
         <div class="inv-plan-controls">
           <label class="inv-field"><span>Forecast run</span><select id="invPlanRun"><option value="plan">Committed plan</option></select></label>
-          <div class="inv-field inv-dates"><span>Dates to check</span>
-            <div class="inv-points"><select id="invPlanPreset" aria-label="Dates to check">
-              <option value="mondays3">Next 3 Mondays</option><option value="mondays8">Every Monday, 8 weeks</option>
-              <option value="months3">End of the next 3 months</option><option value="custom">My dates</option></select>
+          <div class="inv-field inv-dates"><span>Dates</span>
+            <div class="inv-points">
               <button type="button" class="dbtn inv-add-date" id="invPlanAddBtn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke-linecap="round"/></svg>
                 <span>Add a date</span></button>
@@ -1104,9 +1102,9 @@
             <div class="inv-plan-bar">
               <div class="inv-chips" id="invPlanFilters"></div>
               <div class="inv-plan-acts">
-                <div class="theme-pill inv-seg" id="invPlanView" role="group" aria-label="View"><button type="button" data-v="sku">By SKU</button><button type="button" data-v="date">By date</button></div>
+                <div class="theme-pill inv-seg" id="invPlanView" role="group" aria-label="View"><button type="button" data-v="sku">By SKU</button><button type="button" data-v="wh">By warehouse</button></div>
                 <button type="button" class="dbtn inv-stock-ghost" id="invPlanCsv">Export CSV</button>
-                <button type="button" class="dbtn" id="invPlanPo" title="Demo: not connected to a procurement system" aria-haspopup="dialog">Create PO drafts <span class="inv-demo">Demo</span></button>
+                <button type="button" class="dbtn" id="invPlanPo" title="Drafts only: no procurement system is connected, so nothing is sent" aria-haspopup="dialog">Create PO drafts</button>
               </div>
             </div>
             <div class="table-wrap"><table class="dtable inv-plan-tbl">
@@ -2312,7 +2310,7 @@
 <script src="../js/insights.js?v=20261230c"></script>
 <script src="../js/insights-story.js?v=20261230b"></script>
 <script src="../js/inventory.js?v=20261230a"></script>
-<script src="../js/inventory-plan.js?v=20261230f"></script>
+<script src="../js/inventory-plan.js?v=20261230g"></script>
 <script src="../js/stock-plan.js?v=20261230a"></script>
 <script src="../js/knowledge.js"></script>
 <script src="../js/support.js"></script>
