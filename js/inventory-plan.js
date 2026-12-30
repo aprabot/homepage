@@ -475,9 +475,10 @@
     sel.value = state.run;
     el('invPlanPreset').value = state.points ? 'custom' : state.preset;
     var chips = el('invPlanPoints');
-    chips.hidden = !state.points;
+    chips.hidden = !(res && res.points.length);
     chips.replaceChildren.apply(chips, (res ? res.points : []).map(function (t) {
       var b = node('button', 'inv-point', label(t) + ' ×');
+      b.title = 'Remove ' + label(t);
       b.type = 'button';
       b.setAttribute('aria-label', 'Remove ' + label(t));
       b.addEventListener('click', function () { state.points = (state.points || presetPoints(state.preset)).filter(function (x) { return x !== iso(t); }); render(); });
@@ -488,6 +489,7 @@
     if (document.activeElement !== el('invPlanReview')) el('invPlanReview').value = state.review;
     el('invPlanUndated').checked = state.undated;
     el('invPlanAdd').min = iso(today());
+    if (base && base.weeks && base.weeks.length) el('invPlanAdd').max = iso(add(parse(base.weeks[base.weeks.length - 1]), 6 - (leadDays() + state.review) + 1)); // last date whose cover window the forecast still spans
   }
 
   function render() {
@@ -557,6 +559,10 @@
     if (this.value !== 'custom') { state.preset = this.value; state.points = null; }
     else state.points = (state.points || presetPoints(state.preset)).slice();
     render();
+  });
+  el('invPlanAddBtn').addEventListener('click', function () {
+    var input = el('invPlanAdd');
+    try { input.showPicker(); } catch (e) { input.style.pointerEvents = 'auto'; input.focus(); input.click(); }
   });
   el('invPlanAdd').addEventListener('change', function () {
     if (!this.value || parse(this.value) < today()) return;

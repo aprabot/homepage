@@ -1079,7 +1079,11 @@
 #dashboard .inv-field select{max-width:260px}
 #dashboard .inv-num input{width:92px}
 #dashboard .inv-points{display:flex;gap:8px}
-#dashboard .inv-points input{width:150px}
+#dashboard .inv-points{position:relative;align-items:center}
+#dashboard .inv-add-date{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;background:transparent;color:var(--text);border:1px solid var(--line-2);box-shadow:none}
+#dashboard .inv-add-date:hover{border-color:var(--muted);background:rgba(255,255,255,.04)}
+#dashboard .inv-add-date svg{width:16px;height:16px;flex:none}
+#dashboard .inv-add-input{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 #dashboard .inv-seg button{padding:5px 13px;font-size:12.5px}
 #dashboard .inv-seg button[aria-pressed="true"]{background:var(--ink-3);color:var(--text);box-shadow:0 0 0 1px var(--line-2)}
 [data-theme="light"] #dashboard .inv-seg button[aria-pressed="true"]{background:#fff}
@@ -1141,7 +1145,7 @@
 #dashboard .inv-plan-notes ul{margin:8px 0 0;padding-left:18px;line-height:1.6}
 #dashboard .inv-sec{margin:8px 0 4px;font:600 17px var(--body);color:var(--text)}
 @media(max-width:1100px){#dashboard .inv-plan-grid{grid-template-columns:minmax(0,1fr)}#dashboard .inv-plan-panel{position:static}}
-@media(max-width:560px){#dashboard .inv-plan-controls>*{flex:1 1 100%}#dashboard .inv-field select{max-width:none}#dashboard .inv-points input{flex:1}}
+@media(max-width:560px){#dashboard .inv-plan-controls>*{flex:1 1 100%}#dashboard .inv-field select{max-width:none}#dashboard .inv-add-date{flex:1;justify-content:center}}
 #dashboard .inv-plan-acts{display:flex;flex-wrap:wrap;gap:8px}
 #dashboard #invPlanPo{display:inline-flex;align-items:center;gap:8px}
 #dashboard .inv-demo{padding:1px 7px;border-radius:10px;background:rgba(10,14,21,.16);font-size:10.5px;font-weight:700;letter-spacing:.02em}
