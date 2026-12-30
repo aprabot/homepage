@@ -1061,7 +1061,7 @@
 #dashboard .inv-po-close{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
 #dashboard .inv-po-close svg{width:16px;height:16px}
 #dashboard .inv-po-close:hover{background:var(--ink-3);color:var(--text)}
-#dashboard .inv-po-close:focus-visible,#dashboard .inv-po-done:focus-visible{outline:2px solid var(--obv-accent);outline-offset:2px}
+#dashboard .inv-po-close:focus-visible{outline:2px solid var(--obv-accent);outline-offset:2px}
 #dashboard .inv-po-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 20px 14px}
 #dashboard .inv-po-stat{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:11px;background:var(--ink-3)}
 #dashboard .inv-po-stat b{font:600 20px/1.15 var(--display);color:var(--text);font-variant-numeric:tabular-nums}
@@ -1083,8 +1083,6 @@
 #dashboard .inv-po-empty span{font-size:13px;color:var(--muted)}
 #dashboard .inv-po-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px 18px}
 #dashboard .inv-po-foot p{margin:0;font-size:12px;line-height:1.45;color:var(--muted)}
-#dashboard .inv-po-done{flex:none;background:transparent;color:var(--text);border:1px solid var(--line-2);box-shadow:none}
-#dashboard .inv-po-done:hover{border-color:var(--muted)}
 @keyframes invPoFade{from{opacity:0}to{opacity:1}}
 @keyframes invPoRise{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#dashboard .inv-po-backdrop,#dashboard .inv-po-card{animation:none}}

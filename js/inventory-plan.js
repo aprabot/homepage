@@ -714,10 +714,6 @@
     }
     var foot = node('div', 'inv-po-foot');
     foot.append(node('p', '', 'Nothing is created or sent: no procurement system is connected.'));
-    var done = node('button', 'dbtn inv-po-done', 'Close');
-    done.type = 'button';
-    done.addEventListener('click', closePo);
-    foot.append(done);
     card.append(foot);
     wrap.append(card);
     wrap.addEventListener('mousedown', function (e) { if (e.target === wrap) closePo(); });
