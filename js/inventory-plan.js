@@ -433,7 +433,6 @@
   }
 
   function controls(res) {
-    el('invPlanMoreSum').textContent = 'Lead time ' + leadDays() + ' days · review ' + state.review + ' · country' + (state.undated ? '' : ' · open orders left out');
     var sel = el('invPlanRun'), base = plan();
     var opts = [['plan', 'Committed plan']].concat(runs.filter(function (r) { return !base || r.id !== base.id; }).map(function (r) { return [r.id, 'Scenario: ' + (r.label || 'Untitled')]; }));
     if (sel.options.length !== opts.length) sel.replaceChildren.apply(sel, opts.map(function (o) { return new Option(o[1], o[0]); }));
@@ -450,9 +449,6 @@
       return b;
     }));
     el('invPlanLevel').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === state.level)); });
-    if (document.activeElement !== el('invPlanLead')) el('invPlanLead').value = leadDays();
-    if (document.activeElement !== el('invPlanReview')) el('invPlanReview').value = state.review;
-    el('invPlanUndated').checked = state.undated;
     el('invPlanAdd').min = iso(today());
     if (base && base.weeks && base.weeks.length) el('invPlanAdd').max = iso(add(parse(base.weeks[base.weeks.length - 1]), 6 - (leadDays() + state.review) + 1)); // last date whose cover window the forecast still spans
   }
@@ -537,17 +533,6 @@
     render();
   });
   el('invPlanLevel').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { state.level = b.dataset.v; render(); } });
-  var number = function (input, key, lo, hi) {
-    input.addEventListener('change', function () {
-      var v = Math.round(Number(input.value));
-      if (!(v >= lo && v <= hi)) { input.value = key === 'lead' ? leadDays() : state[key]; return; }
-      state[key] = v;
-      render();
-    });
-  };
-  number(el('invPlanLead'), 'lead', 1, 180);
-  number(el('invPlanReview'), 'review', 0, 90);
-  el('invPlanUndated').addEventListener('change', function () { state.undated = this.checked; render(); });
   var pick = function (tr) { state.sel = tr.dataset.sku; if (tr.dataset.point) state.point = tr.dataset.point; };
   el('invPlanRows').addEventListener('click', function (e) {
     var wb = e.target.closest('.inv-wh-btn');
