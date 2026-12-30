@@ -285,13 +285,13 @@
     /* Trigger button */
     [data-theme="light"] #apy-btn {
       background:#fff; border-color:rgba(0,0,0,.14);
-      color:#111318; box-shadow:0 2px 8px rgba(0,0,0,.08),0 4px 20px rgba(0,0,0,.06);
+      color:#0F172A; box-shadow:0 2px 8px rgba(0,0,0,.08),0 4px 20px rgba(0,0,0,.06);
     }
     [data-theme="light"] #apy-btn:hover {
       background:#fafaf8; border-color:rgba(0,0,0,.22);
       box-shadow:0 4px 12px rgba(0,0,0,.1),0 8px 28px rgba(0,0,0,.08);
     }
-    [data-theme="light"] #apy-btn .apy-icon svg { background:#F5F4EE; }
+    [data-theme="light"] #apy-btn .apy-icon svg { background:#EEF2F8; }
     [data-theme="light"] #apy-btn .apy-ripple  { border-color:rgba(94,162,255,.55); }
     [data-theme="light"] #apy-btn .apy-ripple2 { border-color:rgba(94,162,255,.28); }
     [data-theme="light"] #apy-btn .apy-sub { color:#7E8C9A; }
@@ -304,23 +304,23 @@
 
     /* Header */
     [data-theme="light"] .apy-head { background:#fafaf8; border-bottom-color:rgba(0,0,0,.07); }
-    [data-theme="light"] .apy-head-icon svg { background:#F5F4EE; }
+    [data-theme="light"] .apy-head-icon svg { background:#EEF2F8; }
     [data-theme="light"] .apy-head-icon .apy-online { background:#5EA2FF; border-color:#fafaf8; }
-    [data-theme="light"] .apy-head-name { color:#111318; }
+    [data-theme="light"] .apy-head-name { color:#0F172A; }
     [data-theme="light"] .apy-head-status { color:#1D5FD1; }
     [data-theme="light"] .apy-close-btn { border-color:rgba(0,0,0,.1); color:#7E8C9A; }
-    [data-theme="light"] .apy-close-btn:hover { background:#F5F4EE; color:#111318; }
+    [data-theme="light"] .apy-close-btn:hover { background:#EEF2F8; color:#0F172A; }
 
     /* Messages */
     [data-theme="light"] .apy-msgs { scrollbar-color:rgba(0,0,0,.12) transparent; }
     [data-theme="light"] .apy-msgs::-webkit-scrollbar-thumb { background:rgba(0,0,0,.12); }
 
     /* Avatars */
-    [data-theme="light"] .apy-avatar-sm { background:#F5F4EE; border-color:rgba(0,0,0,.1); }
+    [data-theme="light"] .apy-avatar-sm { background:#EEF2F8; border-color:rgba(0,0,0,.1); }
 
     /* Bubbles */
     [data-theme="light"] .bot .apy-bubble {
-      background:#ECEAE3; border-color:rgba(0,0,0,.08); color:#111318;
+      background:#ECF0F6; border-color:rgba(0,0,0,.08); color:#0F172A;
     }
     [data-theme="light"] .bot .apy-bubble strong { color:#1D5FD1; }
     [data-theme="light"] .user .apy-bubble {
@@ -339,7 +339,7 @@
     /* Input area */
     [data-theme="light"] .apy-input-area { border-top-color:rgba(0,0,0,.07); background:#fafaf8; }
     [data-theme="light"] #apy-input {
-      background:#fff; border-color:rgba(0,0,0,.12); color:#111318;
+      background:#fff; border-color:rgba(0,0,0,.12); color:#0F172A;
     }
     [data-theme="light"] #apy-input::placeholder { color:#7E8C9A; }
     [data-theme="light"] #apy-input:focus { border-color:rgba(94,162,255,.5); box-shadow:0 0 0 3px rgba(94,162,255,.12); }

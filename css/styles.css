@@ -1,16 +1,16 @@
   :root{
-    --ink:#0A0E15;
-    --ink-2:#0E141E;
-    --ink-3:#131B27;
-    --panel:rgba(255,255,255,.025);
-    --line:rgba(255,255,255,.08);
-    --line-2:rgba(255,255,255,.14);
-    --signal:#5EA2FF;
-    --signal-soft:rgba(94,162,255,.14);
-    --mint:#56CCF2;
-    --text:#EAF0F6;
-    --muted:#8694A6;
-    --muted-2:#5C6878;
+    --ink:#0B111C;            /* deep navy-slate, not black */
+    --ink-2:#101826;
+    --ink-3:#172031;
+    --panel:rgba(214,226,255,.03);
+    --line:rgba(196,212,240,.085);
+    --line-2:rgba(196,212,240,.15);
+    --signal:#5EA2FF;          /* primary blue: 7.3:1 with dark text on it */
+    --signal-soft:rgba(94,162,255,.13);
+    --mint:#6CC3E0;            /* calm secondary sky, 9.5:1 on ink */
+    --text:#E8EEF6;
+    --muted:#8E9BAD;           /* 6.7:1 on ink */
+    --muted-2:#75839A;         /* 4.6:1 on ink */
     --display:"Bricolage Grotesque",serif;
     --body:"Hanken Grotesk",sans-serif;
     --mono:"JetBrains Mono",monospace;
@@ -628,7 +628,7 @@
   .cb-point-backdrop{position:fixed;inset:0;z-index:170;pointer-events:none;
     backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
     background:rgba(6,9,14,.2);animation:cbBackdropFade 3s ease forwards}
-  [data-theme="light"] .cb-point-backdrop{background:rgba(245,244,238,.3)}
+  [data-theme="light"] .cb-point-backdrop{background:rgba(244,246,250,.3)}
   @keyframes cbBackdropFade{0%{opacity:0}8%{opacity:1}80%{opacity:1}100%{opacity:0}}
   .dside .signout{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:9px;color:var(--muted);
     font-weight:500;font-size:14.5px;cursor:pointer;border:1px solid var(--line);transition:border-color .2s,color .2s}
@@ -1003,7 +1003,7 @@
     border-radius:7px;background:none;color:var(--muted);font-size:15px;line-height:1;cursor:pointer;
     transition:color .15s,border-color .15s}
   .cb-tab-add:hover{color:var(--signal);border-color:var(--signal)}
-  [data-theme="light"] .cb-tabs{background:#fafaf8;border-bottom-color:rgba(0,0,0,.07)}
+  [data-theme="light"] .cb-tabs{background:#F8FAFC;border-bottom-color:rgba(0,0,0,.07)}
   [data-theme="light"] .cb-tab-x:hover{background:rgba(0,0,0,.08)}
   .cb-body{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
   .cb-msg{max-width:84%;font-size:14px;line-height:1.5;padding:11px 14px;border-radius:14px;animation:cbin .3s ease}
@@ -1142,28 +1142,28 @@
   .theme-tg:hover svg{transform:rotate(22deg)}
 
   /* ============================================================
-     LIGHT THEME — warm, airy, natural
-     Philosophy: warm off-white page, pure white cards with soft
-     shadows for elevation, no blue tints, deep blue for brand text.
-     --signal stays #5EA2FF so buttons are identical in both modes.
+     LIGHT THEME — crisp, cool, soft
+     Philosophy: cool off-white page, pure white cards with soft
+     slate shadows, deep blue for brand text and filled buttons
+     (white text on #1D5FD1 is 5.8:1).
   ============================================================ */
   [data-theme="light"]{
-    --ink:#F5F4EE;          /* warm off-white — no blue tint */
+    --ink:#F4F6FA;          /* cool off-white page */
     --ink-2:#FFFFFF;         /* pure white — elevated cards/panels */
-    --ink-3:#ECEAE3;         /* warm subtle surface — inputs, inset areas */
+    --ink-3:#ECF0F6;         /* cool inset surface — inputs, segmented controls */
     --panel:#FFFFFF;         /* all panel elements become white cards */
-    --line:rgba(0,0,0,.07);  /* very soft borders */
-    --line-2:rgba(0,0,0,.13);
-    --mint:#0B7396;          /* deep cyan — readable on light (5.3:1 on white) */
-    --text:#111318;
-    --muted:#52606E;
-    --muted-2:#7E8C9A;
+    --line:rgba(15,23,42,.08);  /* soft slate borders */
+    --line-2:rgba(15,23,42,.14);
+    --mint:#0B6F8F;          /* deep sky — 5.7:1 on white */
+    --text:#0F172A;          /* 17.9:1 on white */
+    --muted:#4A5668;         /* 7.4:1 on white */
+    --muted-2:#657183;       /* 4.9:1 on white */
     --signal:#1D5FD1;        /* deep blue — readable on light backgrounds */
     --signal-soft:rgba(29,95,209,.1);
   }
-  /* Keep the bright blue for button/pill backgrounds in light mode */
-  [data-theme="light"] .btn-pri{background:#5EA2FF}
-  [data-theme="light"] .dbtn{background:#5EA2FF}
+  /* Filled buttons: deep blue with white text in light mode */
+  [data-theme="light"] .btn-pri,[data-theme="light"] .dbtn{background:#1D5FD1;color:#fff}
+  [data-theme="light"] .btn-pri:hover,[data-theme="light"] .dbtn:hover{background:#174FB3;box-shadow:0 8px 22px -10px rgba(29,95,209,.45)}
 
   /* Body warm bg */
   [data-theme="light"] body{background:var(--ink)}
@@ -1180,8 +1180,8 @@
   }
 
   /* Header — warm frosted glass */
-  [data-theme="light"] header{background:rgba(245,244,238,.82);border-bottom-color:transparent}
-  [data-theme="light"] header.scrolled{background:rgba(245,244,238,.95);border-bottom-color:var(--line)}
+  [data-theme="light"] header{background:rgba(244,246,250,.82);border-bottom-color:transparent}
+  [data-theme="light"] header.scrolled{background:rgba(244,246,250,.95);border-bottom-color:var(--line)}
 
   /* Hero chart card — white card, soft shadow */
   [data-theme="light"] .panel{
@@ -1216,7 +1216,7 @@
 
   /* Brain network diagram */
   [data-theme="light"] .brain{
-    background:radial-gradient(circle at 50% 45%,#F8F7F2,#EDECEA);
+    background:radial-gradient(circle at 50% 45%,#F8FAFC,#EEF2F7);
     border-color:rgba(0,0,0,.07);
     box-shadow:0 4px 6px rgba(0,0,0,.04),0 12px 40px rgba(0,0,0,.07)
   }
@@ -1249,7 +1249,7 @@
 
 
   /* Selection */
-  [data-theme="light"] ::selection{background:#5EA2FF;color:#0A0E15}
+  [data-theme="light"] ::selection{background:rgba(29,95,209,.2);color:#0F172A}
 
   /* Logos strip */
   [data-theme="light"] .logos{border-color:rgba(0,0,0,.07)}
@@ -1272,9 +1272,9 @@
 
   /* Dashboard shell */
   [data-theme="light"] #dashboard{background:var(--ink)}
-  [data-theme="light"] .dside{background:#fff;border-right-color:rgba(0,0,0,.07)}
+  [data-theme="light"] .dside{background:#fff;border-right-color:var(--line)}
   [data-theme="light"] .dtop{
-    background:rgba(255,255,255,.9);border-bottom-color:rgba(0,0,0,.07)
+    background:rgba(255,255,255,.88);border-bottom-color:var(--line)
   }
   [data-theme="light"] .dtop .search{background:var(--ink-3);border-color:rgba(0,0,0,.09)}
   [data-theme="light"] .kpi{
@@ -1299,8 +1299,8 @@
     background:#fff;border-color:rgba(0,0,0,.1);
     box-shadow:0 8px 24px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.06)
   }
-  [data-theme="light"] .dnav li:hover{background:rgba(0,0,0,.04)}
-  [data-theme="light"] .dnav li.active{background:rgba(94,162,255,.18);color:#1D5FD1}
+  [data-theme="light"] .dnav li:hover{background:rgba(15,23,42,.045)}
+  [data-theme="light"] .dnav li.active{background:rgba(29,95,209,.09);color:#1D5FD1}
   [data-theme="light"] .dside .signout{border-color:rgba(0,0,0,.1);color:var(--muted)}
 
   /* Chart tooltip */
@@ -1312,7 +1312,7 @@
 
   /* In-dashboard AI chatbot */
   [data-theme="light"] .cb-panel{background:#fff;border-color:rgba(0,0,0,.09)}
-  [data-theme="light"] .cb-head{background:#fafaf8;border-bottom-color:rgba(0,0,0,.07)}
+  [data-theme="light"] .cb-head{background:#F8FAFC;border-bottom-color:rgba(0,0,0,.07)}
   [data-theme="light"] .cb-msg.bot{background:var(--ink-3);border-color:rgba(0,0,0,.08);color:var(--text)}
   [data-theme="light"] .cb-typing{background:var(--ink-3);border-color:rgba(0,0,0,.08)}
   [data-theme="light"] .cb-input{border-top-color:rgba(0,0,0,.07)}
@@ -1372,9 +1372,13 @@
   [data-theme="light"] .sku-search select{background:var(--ink-3);border-color:rgba(0,0,0,.1);color:var(--text)}
 
 /* Light theme: --signal is a deep blue, so text on a --signal fill is white (5.8:1).
-   Buttons that use the bright blue fill (.btn-pri, .dbtn) keep dark text. */
+   .btn-pri and .dbtn get white text on deep blue in the light-theme block above. */
 [data-theme="light"] .cb-msg.user,
 [data-theme="light"] .cb-input button,
 [data-theme="light"] .file-input::file-selector-button,
 [data-theme="light"] #dashboard .scheme-editor #scheme-draft,
 [data-theme="light"] [style*="background:var(--signal);color:#0A0E15"]{color:#fff!important}
+[data-theme="light"] .ob-stepper-step.done .n,
+[data-theme="light"] #dashboard .ov-opp-go,
+[data-theme="light"] .settings-avatar,
+[data-theme="light"] .uchip .av{color:#fff}

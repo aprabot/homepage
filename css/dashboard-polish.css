@@ -394,12 +394,12 @@
    Scoped to the dashboard in dark mode only.
 ============================================================ */
 [data-theme="dark"] #dashboard{
-  --ink:#0D1219;                    /* base canvas */
-  --ink-2:#111720;                  /* sidebar, top bar, sticky headers */
-  --ink-3:#1A212C;                  /* inputs, inset controls, secondary buttons */
-  --panel:rgba(255,255,255,.035);   /* cards: one step up from the base */
-  --line:rgba(255,255,255,.075);
-  --line-2:rgba(255,255,255,.13);
+  --ink:#0C121D;                    /* base canvas: deep navy-slate */
+  --ink-2:#111927;                  /* sidebar, top bar, sticky headers */
+  --ink-3:#182131;                  /* inputs, inset controls, secondary buttons */
+  --panel:rgba(214,226,255,.035);   /* cards: one step up from the base */
+  --line:rgba(196,212,240,.08);
+  --line-2:rgba(196,212,240,.14);
   --text:#E6ECF3;
   --muted:#95A2B4;                  /* ~6.8:1 on cards */
   --muted-2:#75839A;                /* ~4.6:1 on cards (was 3.3:1) */
@@ -437,7 +437,7 @@
 [data-theme="dark"] #dashboard,
 [data-theme="dark"] #dashboard *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.14) transparent}
 /* Top bar: same surface step as the sidebar (it was hard-coded to the old base). */
-[data-theme="dark"] #dashboard .dtop{background:rgba(17,23,32,.86);border-bottom-color:var(--line)}
+[data-theme="dark"] #dashboard .dtop{background:rgba(17,25,39,.86);border-bottom-color:var(--line)}
 
 /* ============================================================
    Scenarios — "Last run" card (built by js/scenarios.js renderLastRun)
@@ -1003,7 +1003,7 @@
 #dashboard .ov-opp-item:hover{background:rgba(255,255,255,.035)}
 #dashboard .ov-opp-item[aria-expanded="true"]{background:rgba(255,255,255,.07)}
 [data-theme="light"] #dashboard .ov-opp-item:hover{background:rgba(17,19,24,.035)}
-[data-theme="light"] #dashboard .ov-opp-item[aria-expanded="true"]{background:#F2EFE8}
+[data-theme="light"] #dashboard .ov-opp-item[aria-expanded="true"]{background:#EEF3FB}
 #dashboard .ov-opp-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}
 #dashboard .ov-opp-ic svg{width:18px;height:18px;stroke:currentColor}
 #dashboard .ov-opp-names{display:flex;flex-direction:column;gap:1px;min-width:0}
@@ -1013,8 +1013,8 @@
 #dashboard .ov-opp-detail{grid-column:2;grid-row:1/-1;display:flex;flex-direction:column;align-items:flex-start;gap:11px;min-width:0;min-height:452px;margin-top:10px;padding:22px 26px;border-radius:14px;background:rgba(255,255,255,.028);animation:ovOppIn .2s ease-out}
 #dashboard .ov-opp-detail[hidden]{display:none}
 #dashboard .ov-opp-detail[data-tone="risk"]{background:linear-gradient(160deg,rgba(255,133,133,.1),rgba(255,255,255,.028) 48%)}
-[data-theme="light"] #dashboard .ov-opp-detail{background:#F7F5F0}
-[data-theme="light"] #dashboard .ov-opp-detail[data-tone="risk"]{background:linear-gradient(160deg,rgba(194,56,46,.08),#F7F5F0 48%)}
+[data-theme="light"] #dashboard .ov-opp-detail{background:#F6F8FB}
+[data-theme="light"] #dashboard .ov-opp-detail[data-tone="risk"]{background:linear-gradient(160deg,rgba(194,56,46,.08),#F6F8FB 48%)}
 @keyframes ovOppIn{from{opacity:0;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){#dashboard .ov-opp-detail{animation:none}}
 #dashboard .ov-opp-detail>*{width:100%}
@@ -1113,7 +1113,7 @@
 #dashboard .inv-plan-tbl td small{display:block;font-size:11.5px;color:var(--muted)}
 #dashboard .inv-plan-row{cursor:pointer}
 #dashboard .inv-plan-row[aria-selected="true"] td{background:rgba(255,255,255,.06)}
-[data-theme="light"] #dashboard .inv-plan-row[aria-selected="true"] td{background:#F2EFE8}
+[data-theme="light"] #dashboard .inv-plan-row[aria-selected="true"] td{background:#EEF3FB}
 #dashboard .inv-plan-row:focus-visible{outline:2px solid var(--obv-accent);outline-offset:-2px}
 #dashboard .inv-status{display:inline-flex;align-items:center;gap:7px;font-size:12.5px}
 #dashboard .inv-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
